@@ -25,22 +25,22 @@ abstract contract TestHaloEthereum_20261203Config {
     address internal constant PAS_CONFIGURATOR = 0xb7E61Df6CAb0A51E9A5dab1A7DD3f942dDe5b929;
 
     // Fill from verified deployment receipts and confirmed Soter role holders.
-    address internal constant HALO_CONTROLLER = address(0);
-    address internal constant HALO_ACCESS_CONTROLS = address(0);
-    address internal constant HALO_RATE_LIMITS = address(0);
-    address internal constant HALO_ALM_PROXY = address(0);
-    address internal constant HALO_AGENT = address(0);
-    address internal constant HALO_NFAT_FACET = address(0);
+    address internal constant TEST_HALO_CONTROLLER = address(0);
+    address internal constant TEST_HALO_ACCESS_CONTROLS = address(0);
+    address internal constant TEST_HALO_RATE_LIMITS = address(0);
+    address internal constant TEST_HALO_ALM_PROXY = address(0);
+    address internal constant TEST_HALO_AGENT = address(0);
+    address internal constant TEST_HALO_NFAT_FACET = address(0);
     address internal constant NFAT_FACILITY = address(0);
     address internal constant SOTER_RELAYER = address(0);
-    address internal constant HALO_AGENT_REVOKER = address(0);
+    address internal constant TEST_HALO_AGENT_REVOKER = address(0);
     address internal constant NFAT_FACILITY_FREEZER = address(0);
 
     function _pilotAddressesConfigured() internal pure returns (bool) {
-        return HALO_CONTROLLER != address(0) && HALO_ACCESS_CONTROLS != address(0) && HALO_RATE_LIMITS != address(0)
-            && HALO_ALM_PROXY != address(0) && HALO_AGENT != address(0) && HALO_NFAT_FACET != address(0)
-            && NFAT_FACILITY != address(0) && SOTER_RELAYER != address(0) && HALO_AGENT_REVOKER != address(0)
-            && NFAT_FACILITY_FREEZER != address(0);
+        return TEST_HALO_CONTROLLER != address(0) && TEST_HALO_ACCESS_CONTROLS != address(0)
+            && TEST_HALO_RATE_LIMITS != address(0) && TEST_HALO_ALM_PROXY != address(0) && TEST_HALO_AGENT != address(0)
+            && TEST_HALO_NFAT_FACET != address(0) && NFAT_FACILITY != address(0) && SOTER_RELAYER != address(0)
+            && TEST_HALO_AGENT_REVOKER != address(0) && NFAT_FACILITY_FREEZER != address(0);
     }
 }
 
@@ -64,11 +64,11 @@ contract TestHaloEthereum_20261203 is SpellPayload, TestHaloEthereum_20261203Con
         if (!_pilotReady()) revert PilotNotReady();
 
         PAUInstance memory pau = PAUInstance({
-            accessControls: HALO_ACCESS_CONTROLS,
-            almProxy: HALO_ALM_PROXY,
+            accessControls: TEST_HALO_ACCESS_CONTROLS,
+            almProxy: TEST_HALO_ALM_PROXY,
             beacon: PAU_BEACON,
-            controller: HALO_CONTROLLER,
-            rateLimits: HALO_RATE_LIMITS
+            controller: TEST_HALO_CONTROLLER,
+            rateLimits: TEST_HALO_RATE_LIMITS
         });
         bytes32[] memory integrationIds = new bytes32[](1);
         integrationIds[0] = BeaconConfig.NFAT_HALO_INTEGRATION;
@@ -77,17 +77,17 @@ contract TestHaloEthereum_20261203 is SpellPayload, TestHaloEthereum_20261203Con
         address[] memory actors = new address[](1);
         actors[0] = SOTER_RELAYER;
         address[] memory revokers = new address[](1);
-        revokers[0] = HALO_AGENT_REVOKER;
+        revokers[0] = TEST_HALO_AGENT_REVOKER;
         AdministeredAgentInit.init(
-            HALO_AGENT,
+            TEST_HALO_AGENT,
             AdministeredAgentInitParams({
                 admins: new address[](0), actors: actors, grantors: new address[](0), revokers: revokers
             })
         );
-        PAUInit.addAllocator(pau, HALO_AGENT);
+        PAUInit.addAllocator(pau, TEST_HALO_AGENT);
 
-        INFATHaloController controller = INFATHaloController(HALO_CONTROLLER);
-        IRateLimits rateLimits = IRateLimits(HALO_RATE_LIMITS);
+        INFATHaloController controller = INFATHaloController(TEST_HALO_CONTROLLER);
+        IRateLimits rateLimits = IRateLimits(TEST_HALO_RATE_LIMITS);
         controller.nfatHalo_setMaxAnnualGrowthRate(NFAT_FACILITY, MAX_ANNUAL_GROWTH_RATE);
         rateLimits.setRateLimitData(
             controller.nfatHalo_getIssueRateLimitKey(NFAT_FACILITY, OSERO_ALM_PROXY), ISSUE_MAX, REFILL_RATE
@@ -107,7 +107,7 @@ contract TestHaloEthereum_20261203 is SpellPayload, TestHaloEthereum_20261203Con
                 gem: USDS,
                 name: "Pilot Test Allocation",
                 symbol: "$PTA",
-                almProxy: HALO_ALM_PROXY,
+                almProxy: TEST_HALO_ALM_PROXY,
                 identityNetwork: address(0),
                 baseURI: "",
                 freezers: freezers
@@ -115,19 +115,21 @@ contract TestHaloEthereum_20261203 is SpellPayload, TestHaloEthereum_20261203Con
         );
 
         // PAUInit requires the SubProxy to be the sole admin before PAS is authorized.
-        PASAuthorizeInPAU.authorize(PAS_CONFIGURATOR, HALO_ACCESS_CONTROLS, HALO_RATE_LIMITS);
+        PASAuthorizeInPAU.authorize(PAS_CONFIGURATOR, TEST_HALO_ACCESS_CONTROLS, TEST_HALO_RATE_LIMITS);
     }
 
     function _pilotReady() private view returns (bool) {
         if (block.chainid != 1 || !_pilotAddressesConfigured()) return false;
         if (
-            HALO_CONTROLLER.code.length == 0 || HALO_ACCESS_CONTROLS.code.length == 0
-                || HALO_RATE_LIMITS.code.length == 0 || HALO_ALM_PROXY.code.length == 0 || HALO_AGENT.code.length == 0
-                || HALO_NFAT_FACET.code.length == 0 || NFAT_FACILITY.code.length == 0 || PAU_BEACON.code.length == 0
-                || PAS_CONFIGURATOR.code.length == 0 || OSERO_ALM_PROXY.code.length == 0 || USDS.code.length == 0
+            TEST_HALO_CONTROLLER.code.length == 0 || TEST_HALO_ACCESS_CONTROLS.code.length == 0
+                || TEST_HALO_RATE_LIMITS.code.length == 0 || TEST_HALO_ALM_PROXY.code.length == 0
+                || TEST_HALO_AGENT.code.length == 0 || TEST_HALO_NFAT_FACET.code.length == 0
+                || NFAT_FACILITY.code.length == 0 || PAU_BEACON.code.length == 0 || PAS_CONFIGURATOR.code.length == 0
+                || OSERO_ALM_PROXY.code.length == 0 || USDS.code.length == 0
         ) return false;
 
-        IEnumerableIntegrations.Integration memory expected = BeaconConfig.buildNFATHaloIntegration(HALO_NFAT_FACET);
+        IEnumerableIntegrations.Integration memory expected =
+            BeaconConfig.buildNFATHaloIntegration(TEST_HALO_NFAT_FACET);
         IEnumerableIntegrations.Config memory registered = IBeacon(PAU_BEACON).getConfig(expected.id);
         if (keccak256(abi.encode(registered)) != keccak256(abi.encode(expected.config))) return false;
 

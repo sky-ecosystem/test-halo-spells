@@ -76,7 +76,8 @@ contract TestHaloEthereum_20261203_ForkTest is Test, TestHaloEthereum_20261203Co
         uint256 forkBlock = vm.envOr("MAINNET_FORK_BLOCK", uint256(0));
         vm.selectFork(forkBlock == 0 ? vm.createFork(rpc) : vm.createFork(rpc, forkBlock));
 
-        IEnumerableIntegrations.Integration memory expected = BeaconConfig.buildNFATHaloIntegration(HALO_NFAT_FACET);
+        IEnumerableIntegrations.Integration memory expected =
+            BeaconConfig.buildNFATHaloIntegration(TEST_HALO_NFAT_FACET);
         assertEq(
             keccak256(abi.encode(IBeacon(PAU_BEACON).getConfig(expected.id))),
             keccak256(abi.encode(expected.config)),
@@ -125,11 +126,11 @@ contract TestHaloEthereum_20261203_ForkTest is Test, TestHaloEthereum_20261203Co
     }
 
     function _assertPau(IEnumerableIntegrations.Integration memory expected) internal view {
-        IController controller = IController(HALO_CONTROLLER);
-        assertEq(controller.accessControls(), HALO_ACCESS_CONTROLS);
+        IController controller = IController(TEST_HALO_CONTROLLER);
+        assertEq(controller.accessControls(), TEST_HALO_ACCESS_CONTROLS);
         assertEq(controller.beacon(), PAU_BEACON);
-        assertEq(controller.proxy(), HALO_ALM_PROXY);
-        assertEq(controller.rateLimits(), HALO_RATE_LIMITS);
+        assertEq(controller.proxy(), TEST_HALO_ALM_PROXY);
+        assertEq(controller.rateLimits(), TEST_HALO_RATE_LIMITS);
         assertEq(keccak256(abi.encode(controller.getConfig(expected.id))), keccak256(abi.encode(expected.config)));
         bytes4[] memory callSelectors = new bytes4[](expected.config.wires.length);
         for (uint256 i; i < callSelectors.length; ++i) {
@@ -137,13 +138,13 @@ contract TestHaloEthereum_20261203_ForkTest is Test, TestHaloEthereum_20261203Co
         }
         IEnumerableIntegrations.Dispatch[] memory dispatches = controller.getDispatches(callSelectors);
         for (uint256 i; i < dispatches.length; ++i) {
-            assertEq(dispatches[i].facet, HALO_NFAT_FACET);
+            assertEq(dispatches[i].facet, TEST_HALO_NFAT_FACET);
             assertEq(dispatches[i].delegateSelector, expected.config.wires[i].delegateSelector);
         }
 
-        IAccessControls accessControls = IAccessControls(HALO_ACCESS_CONTROLS);
-        IALMProxy almProxy = IALMProxy(HALO_ALM_PROXY);
-        IRateLimits rateLimits = IRateLimits(HALO_RATE_LIMITS);
+        IAccessControls accessControls = IAccessControls(TEST_HALO_ACCESS_CONTROLS);
+        IALMProxy almProxy = IALMProxy(TEST_HALO_ALM_PROXY);
+        IRateLimits rateLimits = IRateLimits(TEST_HALO_RATE_LIMITS);
         assertTrue(accessControls.hasRole(DEFAULT_ADMIN_ROLE, TEST_HALO_SUBPROXY));
         assertTrue(accessControls.hasRole(DEFAULT_ADMIN_ROLE, PAS_CONFIGURATOR));
         assertEq(accessControls.getRoleMemberCount(DEFAULT_ADMIN_ROLE), 2);
@@ -152,29 +153,29 @@ contract TestHaloEthereum_20261203_ForkTest is Test, TestHaloEthereum_20261203Co
         assertEq(rateLimits.getRoleMemberCount(DEFAULT_ADMIN_ROLE), 2);
         assertTrue(almProxy.hasRole(DEFAULT_ADMIN_ROLE, TEST_HALO_SUBPROXY));
         assertEq(almProxy.getRoleMemberCount(DEFAULT_ADMIN_ROLE), 1);
-        assertTrue(almProxy.hasRole(almProxy.CONTROLLER(), HALO_CONTROLLER));
+        assertTrue(almProxy.hasRole(almProxy.CONTROLLER(), TEST_HALO_CONTROLLER));
         assertEq(almProxy.getRoleMemberCount(almProxy.CONTROLLER()), 1);
-        assertTrue(rateLimits.hasRole(rateLimits.CONTROLLER(), HALO_CONTROLLER));
+        assertTrue(rateLimits.hasRole(rateLimits.CONTROLLER(), TEST_HALO_CONTROLLER));
         assertEq(rateLimits.getRoleMemberCount(rateLimits.CONTROLLER()), 1);
 
-        assertTrue(accessControls.hasRole(ALLOCATOR_ROLE, HALO_AGENT));
+        assertTrue(accessControls.hasRole(ALLOCATOR_ROLE, TEST_HALO_AGENT));
         assertFalse(accessControls.hasRole(ALLOCATOR_ROLE, SOTER_RELAYER));
         assertEq(accessControls.getRoleMemberCount(ALLOCATOR_ROLE), 1);
     }
 
     function _assertAgent() internal view {
-        IAdministeredAgent agent = IAdministeredAgent(HALO_AGENT);
+        IAdministeredAgent agent = IAdministeredAgent(TEST_HALO_AGENT);
         assertTrue(agent.getIsAdmin(TEST_HALO_SUBPROXY));
         assertEq(agent.adminCount(), 1);
         assertTrue(agent.getIsActor(SOTER_RELAYER));
         assertEq(agent.actorCount(), 1);
-        assertTrue(agent.getIsRevoker(HALO_AGENT_REVOKER));
+        assertTrue(agent.getIsRevoker(TEST_HALO_AGENT_REVOKER));
         assertEq(agent.revokerCount(), 1);
         assertEq(agent.grantorCount(), 0);
     }
 
     function _assertRateLimits() internal view {
-        INFATHaloController controller = INFATHaloController(HALO_CONTROLLER);
+        INFATHaloController controller = INFATHaloController(TEST_HALO_CONTROLLER);
         assertEq(controller.nfatHalo_getMaxAnnualGrowthRate(NFAT_FACILITY), 0.2e18);
 
         bytes32 issueKey = keccak256(abi.encode(keccak256("LIMIT_NFAT_HALO_ISSUE"), NFAT_FACILITY, OSERO_ALM_PROXY));
@@ -192,7 +193,7 @@ contract TestHaloEthereum_20261203_ForkTest is Test, TestHaloEthereum_20261203Co
     }
 
     function _assertFullBucket(bytes32 key, uint256 capacity) internal view {
-        IRateLimits rateLimits = IRateLimits(HALO_RATE_LIMITS);
+        IRateLimits rateLimits = IRateLimits(TEST_HALO_RATE_LIMITS);
         IRateLimits.RateLimitData memory data = rateLimits.getRateLimitData(key);
         assertEq(data.maxAmount, capacity);
         assertEq(data.slope, uint256(1_000_000e18) / 1 days);
@@ -206,8 +207,8 @@ contract TestHaloEthereum_20261203_ForkTest is Test, TestHaloEthereum_20261203Co
         assertEq(address(facility.gem()), USDS);
         assertEq(facility.name(), "Pilot Test Allocation");
         assertEq(facility.symbol(), "$PTA");
-        assertEq(facility.recipient(), HALO_ALM_PROXY);
-        assertEq(facility.buds(HALO_ALM_PROXY), 1);
+        assertEq(facility.recipient(), TEST_HALO_ALM_PROXY);
+        assertEq(facility.buds(TEST_HALO_ALM_PROXY), 1);
         assertEq(facility.wards(TEST_HALO_SUBPROXY), 1);
         assertEq(facility.cops(NFAT_FACILITY_FREEZER), 1);
         assertEq(address(facility.identityNetwork()), address(0));
