@@ -7,4 +7,11 @@ evm_version = "cancun"
 optimizer = false
 bytecode_hash = "none"
 auto_detect_remappings = false
-remappings = ["forge-std/=lib/forge-std/src/"]
+remappings = [
+    "diamond-pau/=lib/diamond-pau/",
+    "forge-std/=lib/forge-std/src/",
+    "nfat/=lib/nfat/",
+    "lib/nfat/:openzeppelin-contracts/=lib/nfat/lib/openzeppelin-contracts/",
+    "pas/=lib/pas/",
+    "pau-administered-agent/=lib/pau-administered-agent/",
+]

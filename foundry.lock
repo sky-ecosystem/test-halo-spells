@@ -1,8 +1,26 @@
 {
+  "lib/diamond-pau": {
+    "tag": {
+      "name": "v1.16.0",
+      "rev": "b0b7efd0d56f83b4543381750283fb77c718d3e5"
+    }
+  },
   "lib/forge-std": {
     "tag": {
       "name": "v1.16.1",
       "rev": "620536fa5277db4e3fd46772d5cbc1ea0696fb43"
+    }
+  },
+  "lib/nfat": {
+    "rev": "fa089fe0507fdc2c369562ae0d6ee262fb128a0e"
+  },
+  "lib/pas": {
+    "rev": "947e71cd5dbaaf9c5b3840dd1b23e8e99d9a564d"
+  },
+  "lib/pau-administered-agent": {
+    "tag": {
+      "name": "v1.1.0",
+      "rev": "6d096227873fbf8a854ca816973fde9378681c6d"
     }
   }
 }

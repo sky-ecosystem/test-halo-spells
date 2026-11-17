@@ -9,13 +9,29 @@ Keep each dated payload and its matching `.t.sol` tests together under `src/prop
 Install [Foundry](https://getfoundry.sh/) v1.9.0 and initialize the pinned submodules after cloning.
 
 ```sh
-git submodule update --init --recursive
+git submodule update --init
+git -C lib/diamond-pau submodule update --init lib/openzeppelin-contracts
+git -C lib/nfat submodule update --init lib/openzeppelin-contracts
 forge fmt --check
 forge build --sizes
 forge test -vvv
 ```
 
-Run only proposal tests with `forge test --match-path 'src/proposals/*'`.
+## December 3, 2026 NFAT pilot
+
+Fill the address block in [the payload](src/proposals/TestHaloEthereum_20261203.sol) after checking the DPAU, agent, facet and Facility deployment receipts and confirming the Soter relayer, agent revoker and Facility freezer. Verify the Facility deployer's ward was removed after the Test Halo SubProxy became a ward. The pilot leaves the optional identity network and base URI unset. Confirm whether the revoker and freezer should be the same Safe before filling those entries.
+
+Core must authorize StarGuard and register the audited `NFAT_HALO_FACET` selector table on the PAU Beacon. The payload grants the PAS Configurator admin on Halo AccessControls and RateLimits. The separate Core setup must allow the PAS configuration in BeamState and pair the Halo cBEAM with its RateLimits contract. The ramp requires a 24-hour cooldown, a maximum change factor of `1.2e18` and bounded defaults. Osero configures its own Prime limits. [Core coordination](https://dewiz-workspace.slack.com/archives/C0CFQ2CAMAQ/p1794929786642249) · [Ramp-up plan](https://docs.google.com/document/d/1cM8WA1sL9a4LWR8HPq0Q8ZmBtKcqksAbc-azx7lNNHU)
+
+```sh
+forge test --no-match-test test_MainnetFork_InitializesPilotViaStarGuard
+# With MAINNET_RPC_URL set to an Ethereum archive RPC:
+forge test --match-test test_MainnetFork_InitializesPilotViaStarGuard -vvv
+```
+
+The fork test fails explicitly while any pilot address is unset. With addresses filled, set `MAINNET_FORK_BLOCK` to a block after deployment and Core setup and before the Halo spell executes. The test otherwise uses the latest block. CI uses the repository's `MAINNET_RPC_URL` Actions secret.
+
+The pilot payload and tests are licensed under the GNU AGPL v3 or later. [License](LICENSES/AGPL-3.0.txt)
 
 ## Upstream reference
 
