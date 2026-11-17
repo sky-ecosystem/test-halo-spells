@@ -2,7 +2,7 @@
 
 Governance payloads for the Test Halo in the Sky ecosystem.
 
-Keep each dated payload and its matching `.t.sol` tests together under `src/proposals/`. Extract shared test helpers into `src/test-harness/` as needed. Payload contracts implement `execute()` and inherit the default `isExecutable()` from `BaseSpell` or override it to express their own execution guard.
+Keep each dated payload and its matching `.t.sol` tests together under `src/proposals/`. Include the target chain in each dated payload's name. Extract shared test helpers into `src/test-harness/` as needed. Payloads inherit the shared `SpellPayload` contract and implement `execute()`. They can override `isExecutable()` to add an execution guard.
 
 ## Develop
 
@@ -35,4 +35,4 @@ The pilot payload and tests are licensed under the GNU AGPL v3 or later. [Licens
 
 ## Upstream reference
 
-The dated proposal layout, lifecycle ABI, compiler settings, submodule pins and CI checks follow [Osero Spells at `6c7a271`](https://github.com/osero-io/osero-spells/tree/6c7a271bc1c0fd037908a95b39b935d73ebd5f65). [`src/BaseSpell.sol`](https://github.com/osero-io/osero-spells/blob/6c7a271bc1c0fd037908a95b39b935d73ebd5f65/src/BaseSpell.sol) comes from that revision under the [MIT license](LICENSES/MIT.txt).
+The dated proposal layout, lifecycle ABI, compiler settings, submodule pins and CI checks follow [Osero Spells at `6c7a271`](https://github.com/osero-io/osero-spells/tree/6c7a271bc1c0fd037908a95b39b935d73ebd5f65). `src/SpellPayload.sol` adapts [Osero’s lifecycle contract](https://github.com/osero-io/osero-spells/blob/6c7a271bc1c0fd037908a95b39b935d73ebd5f65/src/BaseSpell.sol) under the [MIT license](LICENSES/MIT.txt).

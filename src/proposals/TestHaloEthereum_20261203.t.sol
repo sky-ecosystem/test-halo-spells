@@ -14,7 +14,7 @@ import {BeaconConfig} from "diamond-pau/src/libraries/BeaconConfig.sol";
 import {NFATFacility} from "nfat/src/NFATFacility.sol";
 import {IAdministeredAgent} from "pau-administered-agent/src/interfaces/IAdministeredAgent.sol";
 
-import {BaseSpell} from "../BaseSpell.sol";
+import {SpellPayload} from "../SpellPayload.sol";
 import {TestHaloEthereum_20261203, TestHaloEthereum_20261203Config} from "./TestHaloEthereum_20261203.sol";
 
 interface StarGuardLike {
@@ -32,10 +32,10 @@ interface SubProxyLike {
 }
 
 contract DelegateHarness {
-    function run(BaseSpell payload) external {
+    function run(SpellPayload payload) external {
         // The test supplies the freshly deployed payload.
         // forge-lint: disable-next-line(controlled-delegatecall)
-        (bool ok, bytes memory result) = address(payload).delegatecall(abi.encodeCall(BaseSpell.execute, ()));
+        (bool ok, bytes memory result) = address(payload).delegatecall(abi.encodeCall(SpellPayload.execute, ()));
         if (!ok) {
             assembly ("memory-safe") {
                 revert(add(result, 0x20), mload(result))

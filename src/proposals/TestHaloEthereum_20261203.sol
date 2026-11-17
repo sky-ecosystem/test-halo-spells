@@ -15,7 +15,7 @@ import {
     AdministeredAgentInitParams
 } from "pau-administered-agent/deploy/AdministeredAgentInit.sol";
 
-import {BaseSpell} from "../BaseSpell.sol";
+import {SpellPayload} from "../SpellPayload.sol";
 
 abstract contract TestHaloEthereum_20261203Config {
     address internal constant TEST_HALO_SUBPROXY = 0xF12Be1673758f8fBC275755401774Ec45C80c0F0;
@@ -45,7 +45,7 @@ abstract contract TestHaloEthereum_20261203Config {
 }
 
 /// @notice Activates the Test Halo DPAU and its USDS NFAT Facility on Ethereum.
-contract TestHaloEthereum_20261203 is BaseSpell, TestHaloEthereum_20261203Config {
+contract TestHaloEthereum_20261203 is SpellPayload, TestHaloEthereum_20261203Config {
     error InvalidExecutionContext();
     error PilotNotReady();
 
