@@ -25,11 +25,11 @@ Core must authorize StarGuard and register the audited `NFAT_HALO_FACET` selecto
 
 ```sh
 forge test --no-match-test test_MainnetFork_InitializesPilotViaStarGuard
-# With MAINNET_RPC_URL set to an Ethereum archive RPC:
+# With ETH_RPC_URL set to an Ethereum archive RPC:
 forge test --match-test test_MainnetFork_InitializesPilotViaStarGuard -vvv
 ```
 
-The fork test fails explicitly while any pilot address is unset. With addresses filled, set `MAINNET_FORK_BLOCK` to a block after deployment and Core setup and before the Halo spell executes. The test otherwise uses the latest block. CI uses the repository's `MAINNET_RPC_URL` Actions secret.
+The fork test fails explicitly while any pilot address is unset. With addresses filled, set `MAINNET_FORK_BLOCK` to a block after deployment and Core setup and before the Halo spell executes. The test otherwise uses the latest block. CI reads the `ETH_RPC_URL` Actions secret.
 
 The pilot payload and tests are licensed under the GNU AGPL v3 or later. [License](LICENSES/AGPL-3.0.txt)
 

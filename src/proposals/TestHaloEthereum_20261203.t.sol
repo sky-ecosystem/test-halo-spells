@@ -72,7 +72,7 @@ contract TestHaloEthereum_20261203_ForkTest is Test, TestHaloEthereum_20261203Co
     function test_MainnetFork_InitializesPilotViaStarGuard() external {
         assertTrue(_pilotAddressesConfigured(), "Fill the pilot addresses before running the mainnet fork test");
 
-        string memory rpc = vm.envString("MAINNET_RPC_URL");
+        string memory rpc = vm.envString("ETH_RPC_URL");
         uint256 forkBlock = vm.envOr("MAINNET_FORK_BLOCK", uint256(0));
         vm.selectFork(forkBlock == 0 ? vm.createFork(rpc) : vm.createFork(rpc, forkBlock));
 
