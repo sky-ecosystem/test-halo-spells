@@ -9,9 +9,7 @@ Keep each dated payload and its matching `.t.sol` tests together under `src/prop
 Install [Foundry](https://getfoundry.sh/) v1.9.0 and initialize the pinned submodules after cloning.
 
 ```sh
-git submodule update --init
-git -C lib/diamond-pau submodule update --init lib/openzeppelin-contracts
-git -C lib/nfat submodule update --init lib/openzeppelin-contracts
+git submodule update --init --recursive
 forge fmt --check
 forge build --sizes
 forge test -vvv

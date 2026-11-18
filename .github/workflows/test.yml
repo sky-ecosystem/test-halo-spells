@@ -15,11 +15,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-          submodules: true
-      - name: Initialize required nested dependencies
-        run: |
-          git -C lib/diamond-pau submodule update --init lib/openzeppelin-contracts
-          git -C lib/nfat submodule update --init lib/openzeppelin-contracts
+          submodules: recursive
       - uses: foundry-rs/foundry-toolchain@v1
         with:
           version: v1.9.0
