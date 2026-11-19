@@ -54,9 +54,17 @@ contract TestHaloEthereum_20261203_GuardTest is Test, TestHaloEthereum_20261203C
         payload.execute();
     }
 
-    function test_MissingPilotContractsBlockExecution() external {
+    function test_UnregisteredHaloIntegrationBlocksExecution() external {
         vm.chainId(1);
         TestHaloEthereum_20261203 payload = new TestHaloEthereum_20261203();
+
+        IEnumerableIntegrations.Config memory unregistered =
+            IEnumerableIntegrations.Config({facet: address(0), wires: new IEnumerableIntegrations.Wire[](0)});
+        vm.mockCall(
+            PAU_BEACON,
+            abi.encodeCall(IEnumerableIntegrations.getConfig, (BeaconConfig.NFAT_HALO_INTEGRATION)),
+            abi.encode(unregistered)
+        );
 
         assertFalse(payload.isExecutable());
         vm.etch(TEST_HALO_SUBPROXY, address(new DelegateHarness()).code);

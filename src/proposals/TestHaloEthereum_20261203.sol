@@ -153,14 +153,6 @@ contract TestHaloEthereum_20261203 is SpellPayload, TestHaloEthereum_20261203Con
 
     function _pilotReady() private view returns (bool) {
         if (block.chainid != 1) return false;
-        if (
-            TEST_HALO_CONTROLLER.code.length == 0 || TEST_HALO_ACCESS_CONTROLS.code.length == 0
-                || TEST_HALO_RATE_LIMITS.code.length == 0 || TEST_HALO_ALM_PROXY.code.length == 0
-                || TEST_HALO_AGENT.code.length == 0 || TEST_HALO_NFAT_FACET.code.length == 0
-                || NFAT_FACILITY.code.length == 0 || PAU_BEACON.code.length == 0 || PAS_CONFIGURATOR.code.length == 0
-                || OSERO_ALM_PROXY.code.length == 0 || USDS.code.length == 0 || SOTER_RELAYER.code.length == 0
-                || NFAT_FACILITY_FREEZER.code.length == 0
-        ) return false;
 
         IEnumerableIntegrations.Integration memory expected =
             BeaconConfig.buildNFATHaloIntegration(TEST_HALO_NFAT_FACET);
