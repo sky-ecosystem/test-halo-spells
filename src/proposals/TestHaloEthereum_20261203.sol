@@ -3,7 +3,9 @@ pragma solidity 0.8.34;
 
 import {PAUInit, PAUInstance} from "diamond-pau/deploy/PAUInit.sol";
 import {INFATHaloController} from "diamond-pau/src/facets/nfat-halo/INFATHaloController.sol";
+import {IAccessControls} from "diamond-pau/src/interfaces/IAccessControls.sol";
 import {IBeacon} from "diamond-pau/src/interfaces/IBeacon.sol";
+import {IController} from "diamond-pau/src/interfaces/IController.sol";
 import {IEnumerableIntegrations} from "diamond-pau/src/interfaces/IEnumerableIntegrations.sol";
 import {IRateLimits} from "diamond-pau/src/interfaces/IRateLimits.sol";
 import {BeaconConfig} from "diamond-pau/src/libraries/BeaconConfig.sol";
@@ -14,6 +16,7 @@ import {
     AdministeredAgentInit,
     AdministeredAgentInitParams
 } from "pau-administered-agent/deploy/AdministeredAgentInit.sol";
+import {IAdministeredAgent} from "pau-administered-agent/src/interfaces/IAdministeredAgent.sol";
 
 import {SpellPayload} from "../SpellPayload.sol";
 
@@ -31,16 +34,10 @@ abstract contract TestHaloEthereum_20261203Config {
     address internal constant TEST_HALO_AGENT = 0x1BbfC98a7d11E007CFA4119f8014Df42A4D55577;
     address internal constant TEST_HALO_NFAT_FACET = 0xFB0b4Ff6507d57a0ac7BD10b53C1F2De827F87C1;
     address internal constant NFAT_FACILITY = 0x02Cb9629B0806b11202C59433eCe4e664C521128;
+    address internal constant NFAT_FACILITY_DEPLOYER = 0x548DAc55f260AA4631F589Cb2fe72b5E9E4C93Dc;
     address internal constant SOTER_RELAYER = 0xfc6C70F76143565989385aB6B7F5acFa351c04e5;
     address internal constant NFAT_FACILITY_FREEZER = 0xAc18FBCA42aC8cE3A22a5B057c88A877AAB38DFd;
     address internal constant TEST_HALO_AGENT_REVOKER = NFAT_FACILITY_FREEZER;
-
-    function _pilotAddressesConfigured() internal pure returns (bool) {
-        return TEST_HALO_CONTROLLER != address(0) && TEST_HALO_ACCESS_CONTROLS != address(0)
-            && TEST_HALO_RATE_LIMITS != address(0) && TEST_HALO_ALM_PROXY != address(0) && TEST_HALO_AGENT != address(0)
-            && TEST_HALO_NFAT_FACET != address(0) && NFAT_FACILITY != address(0) && SOTER_RELAYER != address(0)
-            && TEST_HALO_AGENT_REVOKER != address(0) && NFAT_FACILITY_FREEZER != address(0);
-    }
 }
 
 /// @notice Activates the Test Halo DPAU and its USDS NFAT Facility on Ethereum.
@@ -53,6 +50,9 @@ contract TestHaloEthereum_20261203 is SpellPayload, TestHaloEthereum_20261203Con
     uint256 internal constant REPAY_PRINCIPAL_MAX = 5_000_000e18;
     uint256 internal constant REPAY_INTEREST_MAX = 1_000_000e18;
     uint256 internal constant REFILL_RATE = uint256(1_000_000e18) / 1 days;
+    bytes32 internal constant DEFAULT_ADMIN_ROLE = bytes32(0);
+    bytes32 internal constant ALLOCATOR_ROLE = keccak256("ALLOCATOR_ROLE");
+    bytes32 internal constant CONTROLLER_ROLE = keccak256("CONTROLLER");
 
     function isExecutable() external view override returns (bool) {
         return _pilotReady();
@@ -118,13 +118,14 @@ contract TestHaloEthereum_20261203 is SpellPayload, TestHaloEthereum_20261203Con
     }
 
     function _pilotReady() private view returns (bool) {
-        if (block.chainid != 1 || !_pilotAddressesConfigured()) return false;
+        if (block.chainid != 1) return false;
         if (
             TEST_HALO_CONTROLLER.code.length == 0 || TEST_HALO_ACCESS_CONTROLS.code.length == 0
                 || TEST_HALO_RATE_LIMITS.code.length == 0 || TEST_HALO_ALM_PROXY.code.length == 0
                 || TEST_HALO_AGENT.code.length == 0 || TEST_HALO_NFAT_FACET.code.length == 0
                 || NFAT_FACILITY.code.length == 0 || PAU_BEACON.code.length == 0 || PAS_CONFIGURATOR.code.length == 0
-                || OSERO_ALM_PROXY.code.length == 0 || USDS.code.length == 0
+                || OSERO_ALM_PROXY.code.length == 0 || USDS.code.length == 0 || SOTER_RELAYER.code.length == 0
+                || NFAT_FACILITY_FREEZER.code.length == 0
         ) return false;
 
         IEnumerableIntegrations.Integration memory expected =
@@ -132,7 +133,37 @@ contract TestHaloEthereum_20261203 is SpellPayload, TestHaloEthereum_20261203Con
         IEnumerableIntegrations.Config memory registered = IBeacon(PAU_BEACON).getConfig(expected.id);
         if (keccak256(abi.encode(registered)) != keccak256(abi.encode(expected.config))) return false;
 
+        return _pauReady() && _agentReady() && _facilityReady();
+    }
+
+    function _pauReady() private view returns (bool) {
+        if (IController(TEST_HALO_CONTROLLER).integrations().length != 0) return false;
+
+        IAccessControls access = IAccessControls(TEST_HALO_ACCESS_CONTROLS);
+        IAccessControls proxy = IAccessControls(TEST_HALO_ALM_PROXY);
+        IAccessControls limits = IAccessControls(TEST_HALO_RATE_LIMITS);
+        return _hasSolePauAdmin(access) && _hasSolePauAdmin(proxy) && _hasSolePauAdmin(limits)
+            && access.getRoleMemberCount(ALLOCATOR_ROLE) == 0 && proxy.getRoleMemberCount(CONTROLLER_ROLE) == 0
+            && limits.getRoleMemberCount(CONTROLLER_ROLE) == 0
+            && access.getRoleAdmin(DEFAULT_ADMIN_ROLE) == DEFAULT_ADMIN_ROLE
+            && access.getRoleAdmin(ALLOCATOR_ROLE) == DEFAULT_ADMIN_ROLE;
+    }
+
+    function _hasSolePauAdmin(IAccessControls target) private view returns (bool) {
+        return
+            target.getRoleMemberCount(DEFAULT_ADMIN_ROLE) == 1 && target.hasRole(DEFAULT_ADMIN_ROLE, TEST_HALO_SUBPROXY);
+    }
+
+    function _agentReady() private view returns (bool) {
+        IAdministeredAgent agent = IAdministeredAgent(TEST_HALO_AGENT);
+        return agent.adminCount() == 1 && agent.getIsAdmin(TEST_HALO_SUBPROXY) && agent.actorCount() == 0
+            && agent.grantorCount() == 0 && agent.revokerCount() == 0;
+    }
+
+    function _facilityReady() private view returns (bool) {
         NFATFacility facility = NFATFacility(NFAT_FACILITY);
-        return facility.wards(TEST_HALO_SUBPROXY) == 1 && facility.recipient() == address(0) && !facility.stopped();
+        return facility.wards(TEST_HALO_SUBPROXY) == 1 && facility.wards(NFAT_FACILITY_DEPLOYER) == 0
+            && facility.recipient() == address(0) && !facility.stopped()
+            && address(facility.identityNetwork()) == address(0) && bytes(facility.baseURI()).length == 0;
     }
 }

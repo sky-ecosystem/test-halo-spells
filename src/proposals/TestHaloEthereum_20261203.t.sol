@@ -21,6 +21,7 @@ interface StarGuardLike {
     function subProxy() external view returns (address);
     function wards(address account) external view returns (uint256);
     function maxDelay() external view returns (uint256);
+    function file(bytes32 what, uint256 data) external;
     function plot(address payload, bytes32 tag) external;
     function spellData() external view returns (address payload, bytes32 tag, uint256 deadline);
     function prob() external view returns (bool);
@@ -29,6 +30,7 @@ interface StarGuardLike {
 
 interface SubProxyLike {
     function wards(address account) external view returns (uint256);
+    function rely(address account) external;
 }
 
 contract DelegateHarness {
@@ -68,13 +70,71 @@ contract TestHaloEthereum_20261203_ForkTest is Test, TestHaloEthereum_20261203Co
     address internal constant SKY_PAUSE_PROXY = 0xBE8E3e3618f7474F8cB1d074A26afFef007E98FB;
     bytes32 internal constant DEFAULT_ADMIN_ROLE = bytes32(0);
     bytes32 internal constant ALLOCATOR_ROLE = keccak256("ALLOCATOR_ROLE");
+    uint256 internal constant REHEARSAL_FORK_BLOCK = 26451291;
 
-    function test_MainnetFork_InitializesPilotViaStarGuard() external {
-        assertTrue(_pilotAddressesConfigured(), "Fill the pilot addresses before running the mainnet fork test");
+    function test_MainnetFork_RehearsesPilotViaStarGuard() external {
+        vm.selectFork(vm.createFork(vm.envString("ETH_RPC_URL"), REHEARSAL_FORK_BLOCK));
+        _stageCoreSetup();
+
+        TestHaloEthereum_20261203 payload = new TestHaloEthereum_20261203();
+        assertTrue(payload.isExecutable());
+        _assertReadinessChecks(payload);
+
+        vm.prank(SKY_PAUSE_PROXY);
+        StarGuardLike(TEST_HALO_STARGUARD).plot(address(payload), address(payload).codehash);
+        _executeViaStarGuard(address(payload).codehash);
+    }
+
+    function test_MainnetFork_ExecutesCorePlottedPayload() external {
+        uint256 forkBlock = vm.envOr("MAINNET_FORK_BLOCK", uint256(0));
+        bytes32 forkTx = vm.envOr("MAINNET_FORK_TX_HASH", bytes32(0));
+        vm.skip(forkBlock == 0 && forkTx == bytes32(0));
 
         string memory rpc = vm.envString("ETH_RPC_URL");
-        uint256 forkBlock = vm.envOr("MAINNET_FORK_BLOCK", uint256(0));
-        vm.selectFork(forkBlock == 0 ? vm.createFork(rpc) : vm.createFork(rpc, forkBlock));
+        vm.selectFork(forkTx == bytes32(0) ? vm.createFork(rpc, forkBlock) : vm.createFork(rpc, forkTx));
+        _executeViaStarGuard(address(new TestHaloEthereum_20261203()).codehash);
+    }
+
+    function _stageCoreSetup() internal {
+        vm.startPrank(SKY_PAUSE_PROXY);
+        SubProxyLike(TEST_HALO_SUBPROXY).rely(TEST_HALO_STARGUARD);
+        StarGuardLike(TEST_HALO_STARGUARD).file("maxDelay", 7 days);
+        BeaconConfig.setNFATHaloIntegration(PAU_BEACON, TEST_HALO_NFAT_FACET);
+        vm.stopPrank();
+    }
+
+    function _assertReadinessChecks(TestHaloEthereum_20261203 payload) internal {
+        vm.mockCall(
+            TEST_HALO_CONTROLLER,
+            abi.encodeCall(IEnumerableIntegrations.integrations, ()),
+            abi.encode(new IEnumerableIntegrations.Integration[](1))
+        );
+        assertFalse(payload.isExecutable(), "Controller integrations must be empty");
+        vm.clearMockedCalls();
+
+        vm.mockCall(
+            TEST_HALO_ACCESS_CONTROLS,
+            abi.encodeWithSignature("getRoleAdmin(bytes32)", ALLOCATOR_ROLE),
+            abi.encode(keccak256("OTHER_ADMIN_ROLE"))
+        );
+        assertFalse(payload.isExecutable(), "Allocator administration must match the deployment");
+        vm.clearMockedCalls();
+
+        vm.mockCall(TEST_HALO_AGENT, abi.encodeCall(IAdministeredAgent.actorCount, ()), abi.encode(uint256(1)));
+        assertFalse(payload.isExecutable(), "Agent must be inactive");
+        vm.clearMockedCalls();
+
+        vm.mockCall(NFAT_FACILITY, abi.encodeWithSignature("baseURI()"), abi.encode("ipfs://metadata"));
+        assertFalse(payload.isExecutable(), "Facility base URI must be empty");
+        vm.clearMockedCalls();
+    }
+
+    function _executeViaStarGuard(bytes32 expectedPayloadHash) internal {
+        StarGuardLike starGuard = StarGuardLike(TEST_HALO_STARGUARD);
+        (address plotted, bytes32 plottedTag, uint256 deadline) = starGuard.spellData();
+        assertTrue(plotted != address(0), "Missing Halo payload plot");
+        assertEq(plottedTag, expectedPayloadHash, "Plot hash differs from the reviewed build");
+        assertEq(plotted.codehash, expectedPayloadHash);
 
         IEnumerableIntegrations.Integration memory expected =
             BeaconConfig.buildNFATHaloIntegration(TEST_HALO_NFAT_FACET);
@@ -84,31 +144,19 @@ contract TestHaloEthereum_20261203_ForkTest is Test, TestHaloEthereum_20261203Co
             "Core must register the expected NFAT Halo facet and selector wiring"
         );
 
-        TestHaloEthereum_20261203 payload = new TestHaloEthereum_20261203();
+        TestHaloEthereum_20261203 payload = TestHaloEthereum_20261203(plotted);
         assertTrue(payload.isExecutable(), "Pilot prerequisites missing at the fork block");
-        _executeViaStarGuard(payload);
-        assertFalse(payload.isExecutable(), "Initialized payload is still executable");
+        NFATFacility facility = NFATFacility(NFAT_FACILITY);
+        assertEq(facility.wards(NFAT_FACILITY_DEPLOYER), 0);
+        assertEq(facility.deposits(OSERO_ALM_PROXY), 0);
 
-        _assertPau(expected);
-        _assertAgent();
-        _assertRateLimits();
-        _assertFacility();
-    }
-
-    function _executeViaStarGuard(TestHaloEthereum_20261203 payload) internal {
-        StarGuardLike starGuard = StarGuardLike(TEST_HALO_STARGUARD);
         SubProxyLike subProxy = SubProxyLike(TEST_HALO_SUBPROXY);
         assertEq(starGuard.subProxy(), TEST_HALO_SUBPROXY, "StarGuard points to another SubProxy");
         assertEq(starGuard.wards(SKY_PAUSE_PROXY), 1, "PauseProxy lacks StarGuard authorization");
         assertEq(subProxy.wards(TEST_HALO_STARGUARD), 1, "StarGuard lacks SubProxy authorization");
-        // On the fork, PauseProxy can replace any plot made by the Core spell.
-        bytes32 tag = address(payload).codehash;
-        vm.prank(SKY_PAUSE_PROXY);
-        starGuard.plot(address(payload), tag);
-        (address plotted, bytes32 plottedTag, uint256 deadline) = starGuard.spellData();
-        assertEq(plotted, address(payload));
-        assertEq(plottedTag, tag);
-        assertEq(deadline, block.timestamp + starGuard.maxDelay());
+        assertEq(starGuard.maxDelay(), 7 days, "Unexpected StarGuard plot window");
+        assertGe(deadline, block.timestamp);
+        assertLe(deadline, block.timestamp + 7 days);
         assertTrue(starGuard.prob());
 
         address executor = makeAddr("permissionless executor");
@@ -123,6 +171,12 @@ contract TestHaloEthereum_20261203_ForkTest is Test, TestHaloEthereum_20261203Co
         assertFalse(starGuard.prob());
         assertEq(starGuard.wards(SKY_PAUSE_PROXY), 1);
         assertEq(subProxy.wards(TEST_HALO_STARGUARD), 1);
+        assertFalse(payload.isExecutable(), "Initialized payload is still executable");
+
+        _assertPau(expected);
+        _assertAgent();
+        _assertRateLimits();
+        _assertFacility();
     }
 
     function _assertPau(IEnumerableIntegrations.Integration memory expected) internal view {
@@ -131,6 +185,7 @@ contract TestHaloEthereum_20261203_ForkTest is Test, TestHaloEthereum_20261203Co
         assertEq(controller.beacon(), PAU_BEACON);
         assertEq(controller.proxy(), TEST_HALO_ALM_PROXY);
         assertEq(controller.rateLimits(), TEST_HALO_RATE_LIMITS);
+        assertEq(controller.integrations().length, 1);
         assertEq(keccak256(abi.encode(controller.getConfig(expected.id))), keccak256(abi.encode(expected.config)));
         bytes4[] memory callSelectors = new bytes4[](expected.config.wires.length);
         for (uint256 i; i < callSelectors.length; ++i) {
@@ -148,6 +203,8 @@ contract TestHaloEthereum_20261203_ForkTest is Test, TestHaloEthereum_20261203Co
         assertTrue(accessControls.hasRole(DEFAULT_ADMIN_ROLE, TEST_HALO_SUBPROXY));
         assertTrue(accessControls.hasRole(DEFAULT_ADMIN_ROLE, PAS_CONFIGURATOR));
         assertEq(accessControls.getRoleMemberCount(DEFAULT_ADMIN_ROLE), 2);
+        assertEq(accessControls.getRoleAdmin(DEFAULT_ADMIN_ROLE), DEFAULT_ADMIN_ROLE);
+        assertEq(accessControls.getRoleAdmin(ALLOCATOR_ROLE), DEFAULT_ADMIN_ROLE);
         assertTrue(rateLimits.hasRole(DEFAULT_ADMIN_ROLE, TEST_HALO_SUBPROXY));
         assertTrue(rateLimits.hasRole(DEFAULT_ADMIN_ROLE, PAS_CONFIGURATOR));
         assertEq(rateLimits.getRoleMemberCount(DEFAULT_ADMIN_ROLE), 2);
@@ -210,7 +267,9 @@ contract TestHaloEthereum_20261203_ForkTest is Test, TestHaloEthereum_20261203Co
         assertEq(facility.recipient(), TEST_HALO_ALM_PROXY);
         assertEq(facility.buds(TEST_HALO_ALM_PROXY), 1);
         assertEq(facility.wards(TEST_HALO_SUBPROXY), 1);
+        assertEq(facility.wards(NFAT_FACILITY_DEPLOYER), 0);
         assertEq(facility.cops(NFAT_FACILITY_FREEZER), 1);
+        assertEq(facility.deposits(OSERO_ALM_PROXY), 0);
         assertEq(address(facility.identityNetwork()), address(0));
         assertEq(facility.baseURI(), "");
         assertFalse(facility.stopped());
