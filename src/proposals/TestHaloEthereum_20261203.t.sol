@@ -13,13 +13,31 @@ import {BeaconConfig} from "diamond-pau/src/libraries/BeaconConfig.sol";
 import {NFATFacility} from "nfat/src/NFATFacility.sol";
 import {IAdministeredAgent} from "pau-administered-agent/src/interfaces/IAdministeredAgent.sol";
 
-import {TestHaloEthereum_20261203, TestHaloEthereum_20261203Config} from "./TestHaloEthereum_20261203.sol";
+import {
+    TestHaloEthereum_20261203,
+    TEST_HALO_SUBPROXY,
+    PAU_BEACON,
+    OSERO_ALM_PROXY,
+    USDS,
+    PAS_CONFIGURATOR,
+    TEST_HALO_CONTROLLER,
+    TEST_HALO_ACCESS_CONTROLS,
+    TEST_HALO_RATE_LIMITS,
+    TEST_HALO_ALM_PROXY,
+    TEST_HALO_AGENT,
+    TEST_HALO_NFAT_FACET,
+    NFAT_FACILITY,
+    NFAT_FACILITY_DEPLOYER,
+    SOTER_RELAYER,
+    NFAT_FACILITY_FREEZER,
+    TEST_HALO_AGENT_REVOKER
+} from "./TestHaloEthereum_20261203.sol";
 
 interface SubProxyLike {
     function exec(address target, bytes calldata args) external payable returns (bytes memory out);
 }
 
-contract TestHaloEthereum_20261203_ForkTest is Test, TestHaloEthereum_20261203Config {
+contract TestHaloEthereum_20261203_ForkTest is Test {
     uint256 internal constant FORK_BLOCK = 26451291;
     address internal constant SKY_PAUSE_PROXY = 0xBE8E3e3618f7474F8cB1d074A26afFef007E98FB;
     bytes32 internal constant DEFAULT_ADMIN_ROLE = bytes32(0);
