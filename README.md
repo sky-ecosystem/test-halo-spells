@@ -27,7 +27,9 @@ forge test --no-match-contract TestHaloEthereum_20261203_ForkTest
 forge test --match-contract TestHaloEthereum_20261203_ForkTest -vvv
 ```
 
-CI uses the `ETH_RPC_URL` Actions secret to fork Ethereum at block `26451291`. The fork fixture deploys the payload and registers the Halo facet on the Beacon in `setUp()`. The tests check the payload's readiness and verify the initialized state after calling `SubProxy.exec`.
+With the deployment constants unset, CI forks Ethereum at block `26451291` using `ETH_RPC_URL`, deploys a fresh payload on the fork, and logs its runtime code hash. After deployment, fill in `DEPLOYED_PAYLOAD`, `DEPLOYED_PAYLOAD_CODEHASH`, and `DEPLOYED_PAYLOAD_BLOCK` in the test contract. The fixture forks at that block and checks the deployed payload's runtime code hash. The deployment block must still contain the pilot's pre-initialization state.
+
+The fixture registers the Halo facet on the Beacon. The tests check the payload's readiness and verify the initialized state after calling `SubProxy.exec`.
 
 Before release, rehearse the final Core cast from its pre-cast state. Check that the cast plots the approved payload address and runtime hash with a seven-day deadline, then execute that plot. Verify the Safe owners, thresholds, modules, and guards. Reconcile the Facility's `Rely/Deny`, `Kiss/Diss`, and `AddFreezer/RemoveFreezer` history through the rehearsal base block to account for all existing wards, buds, and freezers.
 

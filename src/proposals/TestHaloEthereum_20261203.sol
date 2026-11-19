@@ -20,27 +20,27 @@ import {IAdministeredAgent} from "pau-administered-agent/src/interfaces/IAdminis
 
 import {SpellPayload} from "../SpellPayload.sol";
 
-address constant TEST_HALO_SUBPROXY = 0xF12Be1673758f8fBC275755401774Ec45C80c0F0;
-address constant PAU_BEACON = 0x829dC2b7E94B1954F0764E573f2E0d45Afa28199;
-address constant OSERO_ALM_PROXY = 0x6d370e359e9cbd0Fd35Bb38fAF705D84238CB884;
-address constant USDS = 0xdC035D45d973E3EC169d2276DDab16f1e407384F;
-address constant PAS_CONFIGURATOR = 0xb7E61Df6CAb0A51E9A5dab1A7DD3f942dDe5b929;
-
-address constant TEST_HALO_CONTROLLER = 0x37F628D95ceC5aDA038A1cca734573dbcb79d1cB;
-address constant TEST_HALO_ACCESS_CONTROLS = 0x241c83227a30D5C28Ab8641F99B2708ffb8B11e7;
-address constant TEST_HALO_RATE_LIMITS = 0x372d6D3f411039B2341203EAB3CCC89D799aC0AE;
-address constant TEST_HALO_ALM_PROXY = 0xBEE5C2E8436e9834e6890A528E5B294D93b2Eec7;
-address constant TEST_HALO_AGENT = 0x1BbfC98a7d11E007CFA4119f8014Df42A4D55577;
-address constant TEST_HALO_NFAT_FACET = 0xFB0b4Ff6507d57a0ac7BD10b53C1F2De827F87C1;
-address constant NFAT_FACILITY = 0x02Cb9629B0806b11202C59433eCe4e664C521128;
-address constant NFAT_FACILITY_DEPLOYER = 0x548DAc55f260AA4631F589Cb2fe72b5E9E4C93Dc;
-address constant SOTER_RELAYER = 0xfc6C70F76143565989385aB6B7F5acFa351c04e5;
-address constant NFAT_FACILITY_FREEZER = 0xAc18FBCA42aC8cE3A22a5B057c88A877AAB38DFd;
-address constant TEST_HALO_AGENT_REVOKER = NFAT_FACILITY_FREEZER;
-
 /// @notice Activates the Test Halo DPAU and its USDS NFAT Facility on Ethereum.
 contract TestHaloEthereum_20261203 is SpellPayload {
     error PilotNotReady();
+
+    address internal constant TEST_HALO_SUBPROXY = 0xF12Be1673758f8fBC275755401774Ec45C80c0F0;
+    address internal constant PAU_BEACON = 0x829dC2b7E94B1954F0764E573f2E0d45Afa28199;
+    address internal constant OSERO_ALM_PROXY = 0x6d370e359e9cbd0Fd35Bb38fAF705D84238CB884;
+    address internal constant USDS = 0xdC035D45d973E3EC169d2276DDab16f1e407384F;
+    address internal constant PAS_CONFIGURATOR = 0xb7E61Df6CAb0A51E9A5dab1A7DD3f942dDe5b929;
+
+    address internal constant TEST_HALO_CONTROLLER = 0x37F628D95ceC5aDA038A1cca734573dbcb79d1cB;
+    address internal constant TEST_HALO_ACCESS_CONTROLS = 0x241c83227a30D5C28Ab8641F99B2708ffb8B11e7;
+    address internal constant TEST_HALO_RATE_LIMITS = 0x372d6D3f411039B2341203EAB3CCC89D799aC0AE;
+    address internal constant TEST_HALO_ALM_PROXY = 0xBEE5C2E8436e9834e6890A528E5B294D93b2Eec7;
+    address internal constant TEST_HALO_AGENT = 0x1BbfC98a7d11E007CFA4119f8014Df42A4D55577;
+    address internal constant TEST_HALO_NFAT_FACET = 0xFB0b4Ff6507d57a0ac7BD10b53C1F2De827F87C1;
+    address internal constant NFAT_FACILITY = 0x02Cb9629B0806b11202C59433eCe4e664C521128;
+    address internal constant NFAT_FACILITY_DEPLOYER = 0x548DAc55f260AA4631F589Cb2fe72b5E9E4C93Dc;
+    address internal constant SOTER_RELAYER = 0xfc6C70F76143565989385aB6B7F5acFa351c04e5;
+    address internal constant NFAT_FACILITY_FREEZER = 0xAc18FBCA42aC8cE3A22a5B057c88A877AAB38DFd;
+    address internal constant TEST_HALO_AGENT_REVOKER = NFAT_FACILITY_FREEZER;
 
     // Proposed values from the Osero NFAT Pilot Ramp-Up Plan, reviewed 2026-11-19.
     // "December 3 setup and shared funding" specifies the 20% annual cap for the pilot Facility.
