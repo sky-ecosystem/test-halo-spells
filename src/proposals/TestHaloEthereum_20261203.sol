@@ -87,13 +87,24 @@ contract TestHaloEthereum_20261203 is SpellPayload, TestHaloEthereum_20261203Con
 
         INFATHaloController controller = INFATHaloController(TEST_HALO_CONTROLLER);
         IRateLimits rateLimits = IRateLimits(TEST_HALO_RATE_LIMITS);
+
+        // Set the Test Halo NFAT Facility's maximum annual interest growth rate to 20%.
         controller.nfatHalo_setMaxAnnualGrowthRate(NFAT_FACILITY, MAX_ANNUAL_GROWTH_RATE);
+
+        // Set a 5,000,000 USDS issuance limit with a refill rate of 1,000,000 USDS per day
+        // for NFATs issued by the Test Halo NFAT Facility to the Osero ALMProxy.
         rateLimits.setRateLimitData(
             controller.nfatHalo_getIssueRateLimitKey(NFAT_FACILITY, OSERO_ALM_PROXY), ISSUE_MAX, REFILL_RATE
         );
+
+        // Set the USDS principal repayment limit for the Test Halo NFAT Facility to 5,000,000 USDS
+        // with a refill rate of 1,000,000 USDS per day.
         rateLimits.setRateLimitData(
             controller.nfatHalo_getRepayPrincipalRateLimitKey(NFAT_FACILITY, USDS), REPAY_PRINCIPAL_MAX, REFILL_RATE
         );
+
+        // Set the USDS interest repayment limit for the Test Halo NFAT Facility to 1,000,000 USDS
+        // with a refill rate of 1,000,000 USDS per day.
         rateLimits.setRateLimitData(
             controller.nfatHalo_getRepayInterestRateLimitKey(NFAT_FACILITY, USDS), REPAY_INTEREST_MAX, REFILL_RATE
         );
