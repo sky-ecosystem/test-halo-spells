@@ -13,11 +13,8 @@ import {BeaconConfig} from "diamond-pau/src/libraries/BeaconConfig.sol";
 import {NFATFacility} from "nfat/src/NFATFacility.sol";
 import {IAdministeredAgent} from "pau-administered-agent/src/interfaces/IAdministeredAgent.sol";
 
+import {StarGuardLike, plotTestHaloPayload} from "../SpellPayload.t.sol";
 import {TestHaloEthereum_20261203} from "./TestHaloEthereum_20261203.sol";
-
-interface SubProxyLike {
-    function exec(address target, bytes calldata args) external payable returns (bytes memory out);
-}
 
 contract TestHaloEthereum_20261203_ForkTest is Test {
     uint256 internal constant FORK_BLOCK = 26451291;
@@ -47,6 +44,7 @@ contract TestHaloEthereum_20261203_ForkTest is Test {
     bytes32 internal constant DEFAULT_ADMIN_ROLE = bytes32(0);
     bytes32 internal constant ALLOCATOR_ROLE = keccak256("ALLOCATOR_ROLE");
     TestHaloEthereum_20261203 internal payload;
+    StarGuardLike internal starGuard;
 
     function setUp() public {
         bool useDeployedPayload = DEPLOYED_PAYLOAD != address(0);
@@ -57,17 +55,18 @@ contract TestHaloEthereum_20261203_ForkTest is Test {
         );
         vm.createSelectFork(vm.envString("ETH_RPC_URL"), useDeployedPayload ? DEPLOYED_PAYLOAD_BLOCK : FORK_BLOCK);
 
+        payload = useDeployedPayload ? TestHaloEthereum_20261203(DEPLOYED_PAYLOAD) : new TestHaloEthereum_20261203();
+        bytes32 payloadCodehash = address(payload).codehash;
         if (useDeployedPayload) {
-            payload = TestHaloEthereum_20261203(DEPLOYED_PAYLOAD);
-            assertEq(address(payload).codehash, DEPLOYED_PAYLOAD_CODEHASH, "Deployed payload code hash mismatch");
+            assertEq(payloadCodehash, DEPLOYED_PAYLOAD_CODEHASH, "Deployed payload code hash mismatch");
         } else {
-            payload = new TestHaloEthereum_20261203();
-            emit log_named_bytes32("Fresh payload code hash", address(payload).codehash);
+            emit log_named_bytes32("Fresh payload code hash", payloadCodehash);
         }
 
-        vm.prank(SKY_PAUSE_PROXY);
+        vm.startPrank(SKY_PAUSE_PROXY);
         BeaconConfig.setNFATHaloIntegration(PAU_BEACON, TEST_HALO_NFAT_FACET);
-        assertTrue(payload.isExecutable(), "Pilot prerequisites missing at the fork block");
+        starGuard = plotTestHaloPayload(address(payload), payloadCodehash);
+        vm.stopPrank();
     }
 
     function test_ExecuteInitializesPilot() external {
@@ -75,8 +74,8 @@ contract TestHaloEthereum_20261203_ForkTest is Test {
         assertEq(facility.wards(NFAT_FACILITY_DEPLOYER), 0);
         assertEq(facility.deposits(OSERO_ALM_PROXY), 0);
 
-        vm.prank(SKY_PAUSE_PROXY);
-        SubProxyLike(TEST_HALO_SUBPROXY).exec(address(payload), abi.encodeCall(TestHaloEthereum_20261203.execute, ()));
+        vm.prank(makeAddr("keeper"));
+        assertEq(starGuard.exec(), address(payload));
 
         assertFalse(payload.isExecutable(), "Initialized payload is still executable");
         _assertPau(BeaconConfig.buildNFATHaloIntegration(TEST_HALO_NFAT_FACET));
