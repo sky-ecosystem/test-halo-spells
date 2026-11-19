@@ -45,13 +45,25 @@ contract TestHaloEthereum_20261203 is SpellPayload, TestHaloEthereum_20261203Con
     error InvalidExecutionContext();
     error PilotNotReady();
 
+    // Proposed values from the Osero NFAT Pilot Ramp-Up Plan, reviewed 2026-11-19.
+    // "December 3 setup and shared funding" specifies the 20% annual cap for the pilot Facility.
     uint256 internal constant MAX_ANNUAL_GROWTH_RATE = 0.2e18;
+
+    // Phase 1 "Onchain parameters", Halo NFATHaloFacet rows for issue, repayPrincipal, and repayInterest.
     uint256 internal constant ISSUE_MAX = 5_000_000e18;
     uint256 internal constant REPAY_PRINCIPAL_MAX = 5_000_000e18;
     uint256 internal constant REPAY_INTEREST_MAX = 1_000_000e18;
+    // The same rows specify 1M USDS/day. RateLimits applies the slope in USDS base units per second.
     uint256 internal constant REFILL_RATE = uint256(1_000_000e18) / 1 days;
+
+    // PAUInit defines both role IDs. DEFAULT_ADMIN_ROLE is the OpenZeppelin AccessControl zero role.
+    // https://github.com/sky-ecosystem/diamond-pau/blob/b0b7efd0d56f83b4543381750283fb77c718d3e5/deploy/PAUInit.sol#L74-L75
     bytes32 internal constant DEFAULT_ADMIN_ROLE = bytes32(0);
     bytes32 internal constant ALLOCATOR_ROLE = keccak256("ALLOCATOR_ROLE");
+
+    // The pinned ALMProxy and RateLimits contracts use the same CONTROLLER role ID.
+    // https://github.com/sky-ecosystem/diamond-pau/blob/b0b7efd0d56f83b4543381750283fb77c718d3e5/src/ALMProxy.sol#L20
+    // https://github.com/sky-ecosystem/diamond-pau/blob/b0b7efd0d56f83b4543381750283fb77c718d3e5/src/RateLimits.sol#L16
     bytes32 internal constant CONTROLLER_ROLE = keccak256("CONTROLLER");
 
     function isExecutable() external view override returns (bool) {
