@@ -74,7 +74,7 @@ contract TestHaloEthereum_20261203_ForkTest is Test, TestHaloEthereum_20261203Co
     uint256 internal constant REHEARSAL_FORK_BLOCK = 26451291;
 
     function test_MainnetFork_RehearsesPilotViaStarGuard() external {
-        vm.selectFork(vm.createFork(vm.envString("ETH_RPC_URL"), REHEARSAL_FORK_BLOCK));
+        vm.createSelectFork(vm.envString("ETH_RPC_URL"), REHEARSAL_FORK_BLOCK);
         _stageCoreSetup();
 
         TestHaloEthereum_20261203 payload = new TestHaloEthereum_20261203();
@@ -95,7 +95,11 @@ contract TestHaloEthereum_20261203_ForkTest is Test, TestHaloEthereum_20261203Co
         vm.skip(forkBlock == 0 && forkTx == bytes32(0));
 
         string memory rpc = vm.envString("ETH_RPC_URL");
-        vm.selectFork(forkTx == bytes32(0) ? vm.createFork(rpc, forkBlock) : vm.createFork(rpc, forkTx));
+        if (forkTx == bytes32(0)) {
+            vm.createSelectFork(rpc, forkBlock);
+        } else {
+            vm.createSelectFork(rpc, forkTx);
+        }
         _executeViaStarGuard(address(new TestHaloEthereum_20261203()).codehash);
     }
 
