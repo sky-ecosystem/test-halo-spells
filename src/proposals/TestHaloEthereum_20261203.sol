@@ -71,18 +71,26 @@ contract TestHaloEthereum_20261203 is SpellPayload, TestHaloEthereum_20261203Con
         });
         bytes32[] memory integrationIds = new bytes32[](1);
         integrationIds[0] = BeaconConfig.NFAT_HALO_INTEGRATION;
+
+        // Grant the Test Halo Controller the CONTROLLER role on the Test Halo ALMProxy and RateLimits.
+        // Import the NFAT_HALO_FACET integration from the Sky PAU Beacon into the Test Halo Controller.
         PAUInit.init(pau, integrationIds);
 
         address[] memory actors = new address[](1);
         actors[0] = SOTER_RELAYER;
         address[] memory revokers = new address[](1);
         revokers[0] = TEST_HALO_AGENT_REVOKER;
+
+        // Set the Test Halo ALM Relayer Safe as the sole AdministeredAgent actor and the Test Halo ALM Freezer Safe
+        // as the sole revoker.
         AdministeredAgentInit.init(
             TEST_HALO_AGENT,
             AdministeredAgentInitParams({
                 admins: new address[](0), actors: actors, grantors: new address[](0), revokers: revokers
             })
         );
+
+        // Grant the Test Halo AdministeredAgent the ALLOCATOR_ROLE on Test Halo AccessControls.
         PAUInit.addAllocator(pau, TEST_HALO_AGENT);
 
         INFATHaloController controller = INFATHaloController(TEST_HALO_CONTROLLER);
@@ -111,6 +119,9 @@ contract TestHaloEthereum_20261203 is SpellPayload, TestHaloEthereum_20261203Con
 
         address[] memory freezers = new address[](1);
         freezers[0] = NFAT_FACILITY_FREEZER;
+
+        // Set the Test Halo ALMProxy as the NFAT Facility recipient and authorize it to issue NFATs.
+        // Grant the Test Halo ALM Freezer Safe permission to stop the NFAT Facility.
         NFATInit.init(
             NFAT_FACILITY,
             NFATConfig({
@@ -124,7 +135,7 @@ contract TestHaloEthereum_20261203 is SpellPayload, TestHaloEthereum_20261203Con
             })
         );
 
-        // PAUInit requires the SubProxy to be the sole admin before PAS is authorized.
+        // Grant the PAS Configurator the DEFAULT_ADMIN_ROLE on Test Halo AccessControls and RateLimits.
         PASAuthorizeInPAU.authorize(PAS_CONFIGURATOR, TEST_HALO_ACCESS_CONTROLS, TEST_HALO_RATE_LIMITS);
     }
 
