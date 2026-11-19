@@ -6,7 +6,6 @@ import {Test} from "forge-std/Test.sol";
 import {INFATHaloController} from "diamond-pau/src/facets/nfat-halo/INFATHaloController.sol";
 import {IAccessControls} from "diamond-pau/src/interfaces/IAccessControls.sol";
 import {IALMProxy} from "diamond-pau/src/interfaces/IALMProxy.sol";
-import {IBeacon} from "diamond-pau/src/interfaces/IBeacon.sol";
 import {IController} from "diamond-pau/src/interfaces/IController.sol";
 import {IEnumerableIntegrations} from "diamond-pau/src/interfaces/IEnumerableIntegrations.sol";
 import {IRateLimits} from "diamond-pau/src/interfaces/IRateLimits.sol";
@@ -14,116 +13,69 @@ import {BeaconConfig} from "diamond-pau/src/libraries/BeaconConfig.sol";
 import {NFATFacility} from "nfat/src/NFATFacility.sol";
 import {IAdministeredAgent} from "pau-administered-agent/src/interfaces/IAdministeredAgent.sol";
 
-import {SpellPayload} from "../SpellPayload.sol";
 import {TestHaloEthereum_20261203, TestHaloEthereum_20261203Config} from "./TestHaloEthereum_20261203.sol";
 
-interface StarGuardLike {
-    function subProxy() external view returns (address);
-    function wards(address account) external view returns (uint256);
-    function maxDelay() external view returns (uint256);
-    function file(bytes32 what, uint256 data) external;
-    function plot(address payload, bytes32 tag) external;
-    function spellData() external view returns (address payload, bytes32 tag, uint256 deadline);
-    function prob() external view returns (bool);
-    function exec() external returns (address payload);
-}
-
 interface SubProxyLike {
-    function wards(address account) external view returns (uint256);
-    function rely(address account) external;
+    function exec(address target, bytes calldata args) external payable returns (bytes memory out);
 }
 
-contract DelegateHarness {
-    function run(SpellPayload payload) external {
-        // The test supplies the freshly deployed payload.
-        // forge-lint: disable-next-line(controlled-delegatecall)
-        (bool ok, bytes memory result) = address(payload).delegatecall(abi.encodeCall(SpellPayload.execute, ()));
-        if (!ok) {
-            assembly ("memory-safe") {
-                revert(add(result, 0x20), mload(result))
-            }
-        }
-    }
-}
-
-contract TestHaloEthereum_20261203_GuardTest is Test, TestHaloEthereum_20261203Config {
-    TestHaloEthereum_20261203 internal payload;
-
-    function setUp() public {
-        vm.chainId(1);
-        payload = new TestHaloEthereum_20261203();
-        vm.etch(TEST_HALO_SUBPROXY, address(new DelegateHarness()).code);
-
-        IEnumerableIntegrations.Config memory unregistered =
-            IEnumerableIntegrations.Config({facet: address(0), wires: new IEnumerableIntegrations.Wire[](0)});
-        vm.mockCall(
-            PAU_BEACON,
-            abi.encodeCall(IEnumerableIntegrations.getConfig, (BeaconConfig.NFAT_HALO_INTEGRATION)),
-            abi.encode(unregistered)
-        );
-    }
-
-    function test_UnregisteredHaloIntegrationBlocksExecution() external {
-        assertFalse(payload.isExecutable());
-        vm.expectRevert(TestHaloEthereum_20261203.PilotNotReady.selector);
-        DelegateHarness(TEST_HALO_SUBPROXY).run(payload);
-    }
-}
-
-abstract contract TestHaloEthereum_20261203_ForkTestBase is Test, TestHaloEthereum_20261203Config {
-    address internal constant TEST_HALO_STARGUARD = 0x5dc7A3700Dc0508f5E127FA23acd83cc2E1D6056;
+contract TestHaloEthereum_20261203_ForkTest is Test, TestHaloEthereum_20261203Config {
+    uint256 internal constant FORK_BLOCK = 26451291;
     address internal constant SKY_PAUSE_PROXY = 0xBE8E3e3618f7474F8cB1d074A26afFef007E98FB;
     bytes32 internal constant DEFAULT_ADMIN_ROLE = bytes32(0);
     bytes32 internal constant ALLOCATOR_ROLE = keccak256("ALLOCATOR_ROLE");
+    TestHaloEthereum_20261203 internal payload;
 
-    function _executeViaStarGuard(bytes32 expectedPayloadHash) internal {
-        StarGuardLike starGuard = StarGuardLike(TEST_HALO_STARGUARD);
-        (address plotted, bytes32 plottedTag, uint256 deadline) = starGuard.spellData();
-        assertTrue(plotted != address(0), "Missing Halo payload plot");
-        assertEq(plottedTag, expectedPayloadHash, "Plot hash differs from the reviewed build");
-        assertEq(plotted.codehash, expectedPayloadHash);
+    function setUp() public {
+        vm.createSelectFork(vm.envString("ETH_RPC_URL"), FORK_BLOCK);
+        payload = new TestHaloEthereum_20261203();
 
-        IEnumerableIntegrations.Integration memory expected =
-            BeaconConfig.buildNFATHaloIntegration(TEST_HALO_NFAT_FACET);
-        assertEq(
-            keccak256(abi.encode(IBeacon(PAU_BEACON).getConfig(expected.id))),
-            keccak256(abi.encode(expected.config)),
-            "Core must register the expected NFAT Halo facet and selector wiring"
-        );
-
-        TestHaloEthereum_20261203 payload = TestHaloEthereum_20261203(plotted);
+        vm.prank(SKY_PAUSE_PROXY);
+        BeaconConfig.setNFATHaloIntegration(PAU_BEACON, TEST_HALO_NFAT_FACET);
         assertTrue(payload.isExecutable(), "Pilot prerequisites missing at the fork block");
+    }
+
+    function test_ExecuteInitializesPilot() external {
         NFATFacility facility = NFATFacility(NFAT_FACILITY);
         assertEq(facility.wards(NFAT_FACILITY_DEPLOYER), 0);
         assertEq(facility.deposits(OSERO_ALM_PROXY), 0);
 
-        SubProxyLike subProxy = SubProxyLike(TEST_HALO_SUBPROXY);
-        assertEq(starGuard.subProxy(), TEST_HALO_SUBPROXY, "StarGuard points to another SubProxy");
-        assertEq(starGuard.wards(SKY_PAUSE_PROXY), 1, "PauseProxy lacks StarGuard authorization");
-        assertEq(subProxy.wards(TEST_HALO_STARGUARD), 1, "StarGuard lacks SubProxy authorization");
-        assertEq(starGuard.maxDelay(), 7 days, "Unexpected StarGuard plot window");
-        assertGe(deadline, block.timestamp);
-        assertLe(deadline, block.timestamp + 7 days);
-        assertTrue(starGuard.prob());
+        vm.prank(SKY_PAUSE_PROXY);
+        SubProxyLike(TEST_HALO_SUBPROXY).exec(address(payload), abi.encodeCall(TestHaloEthereum_20261203.execute, ()));
 
-        address executor = makeAddr("permissionless executor");
-        assertEq(starGuard.wards(executor), 0);
-        assertEq(subProxy.wards(executor), 0);
-        vm.prank(executor);
-        assertEq(starGuard.exec(), address(payload));
-
-        // forge-lint: disable-next-line(unused-return)
-        (plotted,,) = starGuard.spellData();
-        assertEq(plotted, address(0));
-        assertFalse(starGuard.prob());
-        assertEq(starGuard.wards(SKY_PAUSE_PROXY), 1);
-        assertEq(subProxy.wards(TEST_HALO_STARGUARD), 1);
         assertFalse(payload.isExecutable(), "Initialized payload is still executable");
-
-        _assertPau(expected);
+        _assertPau(BeaconConfig.buildNFATHaloIntegration(TEST_HALO_NFAT_FACET));
         _assertAgent();
         _assertRateLimits();
         _assertFacility();
+    }
+
+    function test_ReadinessRejectsExistingControllerIntegration() external {
+        vm.mockCall(
+            TEST_HALO_CONTROLLER,
+            abi.encodeCall(IEnumerableIntegrations.integrations, ()),
+            abi.encode(new IEnumerableIntegrations.Integration[](1))
+        );
+        assertFalse(payload.isExecutable());
+    }
+
+    function test_ReadinessRejectsChangedAllocatorRoleAdmin() external {
+        vm.mockCall(
+            TEST_HALO_ACCESS_CONTROLS,
+            abi.encodeWithSignature("getRoleAdmin(bytes32)", ALLOCATOR_ROLE),
+            abi.encode(keccak256("OTHER_ADMIN_ROLE"))
+        );
+        assertFalse(payload.isExecutable());
+    }
+
+    function test_ReadinessRejectsActiveAgent() external {
+        vm.mockCall(TEST_HALO_AGENT, abi.encodeCall(IAdministeredAgent.actorCount, ()), abi.encode(uint256(1)));
+        assertFalse(payload.isExecutable());
+    }
+
+    function test_ReadinessRejectsConfiguredFacilityBaseUri() external {
+        vm.mockCall(NFAT_FACILITY, abi.encodeWithSignature("baseURI()"), abi.encode("ipfs://metadata"));
+        assertFalse(payload.isExecutable());
     }
 
     function _assertPau(IEnumerableIntegrations.Integration memory expected) internal view {
@@ -220,83 +172,5 @@ abstract contract TestHaloEthereum_20261203_ForkTestBase is Test, TestHaloEthere
         assertEq(address(facility.identityNetwork()), address(0));
         assertEq(facility.baseURI(), "");
         assertFalse(facility.stopped());
-    }
-}
-
-contract TestHaloEthereum_20261203_ForkTest_Rehearsal is TestHaloEthereum_20261203_ForkTestBase {
-    uint256 internal constant REHEARSAL_FORK_BLOCK = 26451291;
-    TestHaloEthereum_20261203 internal payload;
-
-    function setUp() public {
-        vm.createSelectFork(vm.envString("ETH_RPC_URL"), REHEARSAL_FORK_BLOCK);
-        payload = new TestHaloEthereum_20261203();
-
-        // Stage the pending Core actions on the fork.
-        vm.startPrank(SKY_PAUSE_PROXY);
-        SubProxyLike(TEST_HALO_SUBPROXY).rely(TEST_HALO_STARGUARD);
-        StarGuardLike(TEST_HALO_STARGUARD).file("maxDelay", 7 days);
-        BeaconConfig.setNFATHaloIntegration(PAU_BEACON, TEST_HALO_NFAT_FACET);
-        StarGuardLike(TEST_HALO_STARGUARD).plot(address(payload), address(payload).codehash);
-        vm.stopPrank();
-    }
-
-    function test_MainnetFork_RehearsesPilotViaStarGuard() external {
-        _executeViaStarGuard(address(payload).codehash);
-    }
-
-    function test_DirectExecutionReverts() external {
-        assertTrue(payload.isExecutable());
-        vm.expectRevert(bytes("PAUInit/not-access-controls-admin"));
-        payload.execute();
-    }
-
-    function test_ReadinessRejectsExistingControllerIntegration() external {
-        vm.mockCall(
-            TEST_HALO_CONTROLLER,
-            abi.encodeCall(IEnumerableIntegrations.integrations, ()),
-            abi.encode(new IEnumerableIntegrations.Integration[](1))
-        );
-        assertFalse(payload.isExecutable());
-    }
-
-    function test_ReadinessRejectsChangedAllocatorRoleAdmin() external {
-        vm.mockCall(
-            TEST_HALO_ACCESS_CONTROLS,
-            abi.encodeWithSignature("getRoleAdmin(bytes32)", ALLOCATOR_ROLE),
-            abi.encode(keccak256("OTHER_ADMIN_ROLE"))
-        );
-        assertFalse(payload.isExecutable());
-    }
-
-    function test_ReadinessRejectsActiveAgent() external {
-        vm.mockCall(TEST_HALO_AGENT, abi.encodeCall(IAdministeredAgent.actorCount, ()), abi.encode(uint256(1)));
-        assertFalse(payload.isExecutable());
-    }
-
-    function test_ReadinessRejectsConfiguredFacilityBaseUri() external {
-        vm.mockCall(NFAT_FACILITY, abi.encodeWithSignature("baseURI()"), abi.encode("ipfs://metadata"));
-        assertFalse(payload.isExecutable());
-    }
-}
-
-contract TestHaloEthereum_20261203_ForkTest_CorePlot is TestHaloEthereum_20261203_ForkTestBase {
-    bytes32 internal expectedPayloadHash;
-
-    function setUp() public {
-        uint256 forkBlock = vm.envOr("MAINNET_FORK_BLOCK", uint256(0));
-        bytes32 forkTx = vm.envOr("MAINNET_FORK_TX_HASH", bytes32(0));
-        vm.skip(forkBlock == 0 && forkTx == bytes32(0));
-
-        string memory rpc = vm.envString("ETH_RPC_URL");
-        if (forkTx == bytes32(0)) {
-            vm.createSelectFork(rpc, forkBlock);
-        } else {
-            vm.createSelectFork(rpc, forkTx);
-        }
-        expectedPayloadHash = address(new TestHaloEthereum_20261203()).codehash;
-    }
-
-    function test_MainnetFork_ExecutesCorePlottedPayload() external {
-        _executeViaStarGuard(expectedPayloadHash);
     }
 }

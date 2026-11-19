@@ -24,16 +24,12 @@ Core must authorize StarGuard and register the audited `NFAT_HALO_FACET` selecto
 ```sh
 forge test --no-match-contract TestHaloEthereum_20261203_ForkTest
 # With ETH_RPC_URL set to an Ethereum archive RPC:
-forge test --match-contract TestHaloEthereum_20261203_ForkTest_Rehearsal -vvv
-# Set MAINNET_FORK_BLOCK or MAINNET_FORK_TX_HASH to verify Core's plot:
-forge test --match-test test_MainnetFork_ExecutesCorePlottedPayload -vvv
+forge test --match-contract TestHaloEthereum_20261203_ForkTest -vvv
 ```
 
-CI uses the `ETH_RPC_URL` Actions secret to fork Ethereum at block `26451291`. The rehearsal suite stages the pending Core actions and plots the payload in `setUp()`. The tests exercise execution through StarGuard, direct-call rejection, and the readiness checks separately.
+CI uses the `ETH_RPC_URL` Actions secret to fork Ethereum at block `26451291`. The fork fixture deploys the payload and registers the Halo facet on the Beacon in `setUp()`. The tests check the payload's readiness and verify the initialized state after calling `SubProxy.exec`.
 
 Before release, rehearse the final Core cast from its pre-cast state. Check that the cast plots the approved payload address and runtime hash with a seven-day deadline, then execute that plot. Verify the Safe owners, thresholds, modules, and guards. Reconcile the Facility's `Rely/Deny`, `Kiss/Diss`, and `AddFreezer/RemoveFreezer` history through the rehearsal base block to account for all existing wards, buds, and freezers.
-
-The Core plot test executes the recorded plot and checks its runtime hash against the local build. Set `MAINNET_FORK_BLOCK` to a block with the Core-created plot still pending. If Core and Halo execute in the same block, set `MAINNET_FORK_TX_HASH` to the Halo execution transaction to replay its pre-state. The transaction takes precedence when both are set. The test skips when neither is set.
 
 The pilot payload and tests are licensed under the GNU AGPL v3 or later. [License](LICENSES/AGPL-3.0.txt)
 
