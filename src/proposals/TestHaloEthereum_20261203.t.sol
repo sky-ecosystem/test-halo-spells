@@ -47,13 +47,6 @@ contract DelegateHarness {
 }
 
 contract TestHaloEthereum_20261203_GuardTest is Test, TestHaloEthereum_20261203Config {
-    function test_DirectExecutionReverts() external {
-        TestHaloEthereum_20261203 payload = new TestHaloEthereum_20261203();
-
-        vm.expectRevert(TestHaloEthereum_20261203.InvalidExecutionContext.selector);
-        payload.execute();
-    }
-
     function test_UnregisteredHaloIntegrationBlocksExecution() external {
         vm.chainId(1);
         TestHaloEthereum_20261203 payload = new TestHaloEthereum_20261203();
@@ -87,6 +80,9 @@ contract TestHaloEthereum_20261203_ForkTest is Test, TestHaloEthereum_20261203Co
         TestHaloEthereum_20261203 payload = new TestHaloEthereum_20261203();
         assertTrue(payload.isExecutable());
         _assertReadinessChecks(payload);
+
+        vm.expectRevert(bytes("PAUInit/not-access-controls-admin"));
+        payload.execute();
 
         vm.prank(SKY_PAUSE_PROXY);
         StarGuardLike(TEST_HALO_STARGUARD).plot(address(payload), address(payload).codehash);

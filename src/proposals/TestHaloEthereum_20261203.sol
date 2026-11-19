@@ -42,7 +42,6 @@ abstract contract TestHaloEthereum_20261203Config {
 
 /// @notice Activates the Test Halo DPAU and its USDS NFAT Facility on Ethereum.
 contract TestHaloEthereum_20261203 is SpellPayload, TestHaloEthereum_20261203Config {
-    error InvalidExecutionContext();
     error PilotNotReady();
 
     // Proposed values from the Osero NFAT Pilot Ramp-Up Plan, reviewed 2026-11-19.
@@ -71,7 +70,6 @@ contract TestHaloEthereum_20261203 is SpellPayload, TestHaloEthereum_20261203Con
     }
 
     function execute() external override {
-        if (address(this) != TEST_HALO_SUBPROXY) revert InvalidExecutionContext();
         if (!_pilotReady()) revert PilotNotReady();
 
         PAUInstance memory pau = PAUInstance({
