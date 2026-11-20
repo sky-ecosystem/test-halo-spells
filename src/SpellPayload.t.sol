@@ -22,17 +22,17 @@ abstract contract SpellPayloadForkTest is Test {
     SpellPayload internal payload;
 
     function setUp() public {
-        (address deployedPayload, bytes32 deployedCodehash, uint256 deploymentBlock) = deploymentInfo();
-        bool useDeployedPayload = deployedPayload != address(0);
+        (address deployedSpell, bytes32 deployedCodehash, uint256 deploymentBlock) = deploymentInfo();
+        bool useDeployedSpell = deployedSpell != address(0);
         assertTrue(
-            useDeployedPayload == (deployedCodehash != bytes32(0)) && useDeployedPayload == (deploymentBlock != 0),
+            useDeployedSpell == (deployedCodehash != bytes32(0)) && useDeployedSpell == (deploymentBlock != 0),
             "Set the deployed payload address, code hash, and block together"
         );
-        vm.createSelectFork(vm.envString("ETH_RPC_URL"), useDeployedPayload ? deploymentBlock : forkBlock());
+        vm.createSelectFork(vm.envString("ETH_RPC_URL"), useDeployedSpell ? deploymentBlock : forkBlock());
 
-        payload = useDeployedPayload ? SpellPayload(deployedPayload) : deployPayload();
+        payload = useDeployedSpell ? SpellPayload(deployedSpell) : deployPayload();
         bytes32 payloadCodehash = address(payload).codehash;
-        if (useDeployedPayload) {
+        if (useDeployedSpell) {
             assertEq(payloadCodehash, deployedCodehash, "Deployed payload code hash mismatch");
         } else {
             emit log_named_bytes32("Fresh payload code hash", payloadCodehash);
