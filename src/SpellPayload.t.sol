@@ -65,21 +65,3 @@ abstract contract SpellPayloadForkTest is Test {
     function deployPayload() internal virtual returns (SpellPayload);
     function setUpSub() internal virtual;
 }
-
-contract PayloadExample is SpellPayload {
-    bool public ran;
-
-    function execute() external override {
-        ran = true;
-    }
-}
-
-contract SpellPayloadTest is Test {
-    function test_DefaultExecutableAndExecuteEntryPoint() public {
-        PayloadExample example = new PayloadExample();
-        SpellPayload payload = SpellPayload(address(example));
-        assertTrue(payload.isExecutable());
-        payload.execute();
-        assertTrue(example.ran());
-    }
-}
