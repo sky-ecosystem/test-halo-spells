@@ -16,16 +16,24 @@ interface StarGuardLike {
     function exec() external returns (address);
 }
 
-// Call as the Sky PauseProxy on the test fork.
-function plotTestHaloPayload(address payload, bytes32 codehash) returns (StarGuardLike starGuard) {
-    starGuard = StarGuardLike(0x5dc7A3700Dc0508f5E127FA23acd83cc2E1D6056);
+abstract contract SpellPayloadForkTest is Test {
+    address internal constant SKY_PAUSE_PROXY = 0xBE8E3e3618f7474F8cB1d074A26afFef007E98FB;
+    StarGuardLike internal constant TEST_HALO_STARGUARD = StarGuardLike(0x5dc7A3700Dc0508f5E127FA23acd83cc2E1D6056);
 
-    // TODO: After the November 19, 2026 Core spell casts, move the pinned fork past the cast and remove these two calls.
-    starGuard.file("maxDelay", 7 days);
-    SubProxyLike(starGuard.subProxy()).rely(address(starGuard));
+    function setUp() public {
+        (address payloadAddress, bytes32 payloadCodehash) = setUpSub();
 
-    starGuard.plot(payload, codehash);
-    require(starGuard.prob(), "Halo payload plot is not executable");
+        vm.startPrank(SKY_PAUSE_PROXY);
+        // TODO: After the November 19, 2026 Core spell casts, move the pinned fork past the cast and remove these two calls.
+        TEST_HALO_STARGUARD.file("maxDelay", 7 days);
+        SubProxyLike(TEST_HALO_STARGUARD.subProxy()).rely(address(TEST_HALO_STARGUARD));
+
+        TEST_HALO_STARGUARD.plot(payloadAddress, payloadCodehash);
+        vm.stopPrank();
+        assertTrue(TEST_HALO_STARGUARD.prob(), "Halo payload plot is not executable");
+    }
+
+    function setUpSub() internal virtual returns (address payloadAddress, bytes32 payloadCodehash);
 }
 
 contract PayloadExample is SpellPayload {
