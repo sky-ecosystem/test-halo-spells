@@ -16,10 +16,10 @@ import {SpellPayloadForkTest} from "../SpellPayload.t.sol";
 import {TestHaloEthereum_20261203} from "./TestHaloEthereum_20261203.sol";
 
 contract TestHaloEthereum_20261203_ForkTest is SpellPayloadForkTest {
-    uint256 public constant override FORK_BLOCK = 26451291;
-    address public constant override DEPLOYED_SPELL = address(0);
-    bytes32 public constant override DEPLOYED_SPELL_CODEHASH = bytes32(0);
-    uint256 public constant override DEPLOYED_SPELL_BLOCK = 0;
+    uint256 internal constant FORK_BLOCK = 26451291;
+    address internal constant DEPLOYED_SPELL = address(0);
+    bytes32 internal constant DEPLOYED_SPELL_CODEHASH = bytes32(0);
+    uint256 internal constant DEPLOYED_SPELL_BLOCK = 0;
 
     address internal constant TEST_HALO_SUBPROXY = 0xF12Be1673758f8fBC275755401774Ec45C80c0F0;
     address internal constant PAU_BEACON = 0x829dC2b7E94B1954F0764E573f2E0d45Afa28199;
@@ -41,6 +41,8 @@ contract TestHaloEthereum_20261203_ForkTest is SpellPayloadForkTest {
 
     bytes32 internal constant DEFAULT_ADMIN_ROLE = bytes32(0);
     bytes32 internal constant ALLOCATOR_ROLE = keccak256("ALLOCATOR_ROLE");
+
+    constructor() SpellPayloadForkTest(FORK_BLOCK, DEPLOYED_SPELL, DEPLOYED_SPELL_CODEHASH, DEPLOYED_SPELL_BLOCK) {}
 
     function deployPayload() internal override returns (SpellPayload) {
         return new TestHaloEthereum_20261203();

@@ -19,18 +19,28 @@ interface StarGuardLike {
 abstract contract SpellPayloadForkTest is Test {
     address internal constant SKY_PAUSE_PROXY = 0xBE8E3e3618f7474F8cB1d074A26afFef007E98FB;
     StarGuardLike internal constant TEST_HALO_STARGUARD = StarGuardLike(0x5dc7A3700Dc0508f5E127FA23acd83cc2E1D6056);
+
+    uint256 private immutable forkBlock;
+    address private immutable deployedSpell;
+    bytes32 private immutable deployedCodehash;
+    uint256 private immutable deploymentBlock;
+
     SpellPayload internal payload;
 
+    constructor(uint256 forkBlock_, address deployedSpell_, bytes32 deployedCodehash_, uint256 deploymentBlock_) {
+        forkBlock = forkBlock_;
+        deployedSpell = deployedSpell_;
+        deployedCodehash = deployedCodehash_;
+        deploymentBlock = deploymentBlock_;
+    }
+
     function setUp() public {
-        address deployedSpell = this.DEPLOYED_SPELL();
-        bytes32 deployedCodehash = this.DEPLOYED_SPELL_CODEHASH();
-        uint256 deploymentBlock = this.DEPLOYED_SPELL_BLOCK();
         bool useDeployedSpell = deployedSpell != address(0);
         assertTrue(
             useDeployedSpell == (deployedCodehash != bytes32(0)) && useDeployedSpell == (deploymentBlock != 0),
             "Set the deployed payload address, code hash, and block together"
         );
-        vm.createSelectFork(vm.envString("ETH_RPC_URL"), useDeployedSpell ? deploymentBlock : this.FORK_BLOCK());
+        vm.createSelectFork(vm.envString("ETH_RPC_URL"), useDeployedSpell ? deploymentBlock : forkBlock);
 
         payload = useDeployedSpell ? SpellPayload(deployedSpell) : deployPayload();
         bytes32 payloadCodehash = address(payload).codehash;
@@ -52,19 +62,6 @@ abstract contract SpellPayloadForkTest is Test {
         assertTrue(TEST_HALO_STARGUARD.prob(), "Halo payload plot is not executable");
     }
 
-    function DEPLOYED_SPELL() external pure virtual returns (address) {
-        return address(0);
-    }
-
-    function DEPLOYED_SPELL_CODEHASH() external pure virtual returns (bytes32) {
-        return bytes32(0);
-    }
-
-    function DEPLOYED_SPELL_BLOCK() external pure virtual returns (uint256) {
-        return 0;
-    }
-
-    function FORK_BLOCK() external pure virtual returns (uint256);
     function deployPayload() internal virtual returns (SpellPayload);
     function setUpSub() internal virtual;
 }
