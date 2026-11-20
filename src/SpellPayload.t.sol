@@ -22,13 +22,15 @@ abstract contract SpellPayloadForkTest is Test {
     SpellPayload internal payload;
 
     function setUp() public {
-        (address deployedSpell, bytes32 deployedCodehash, uint256 deploymentBlock) = deploymentInfo();
+        address deployedSpell = this.DEPLOYED_SPELL();
+        bytes32 deployedCodehash = this.DEPLOYED_SPELL_CODEHASH();
+        uint256 deploymentBlock = this.DEPLOYED_SPELL_BLOCK();
         bool useDeployedSpell = deployedSpell != address(0);
         assertTrue(
             useDeployedSpell == (deployedCodehash != bytes32(0)) && useDeployedSpell == (deploymentBlock != 0),
             "Set the deployed payload address, code hash, and block together"
         );
-        vm.createSelectFork(vm.envString("ETH_RPC_URL"), useDeployedSpell ? deploymentBlock : forkBlock());
+        vm.createSelectFork(vm.envString("ETH_RPC_URL"), useDeployedSpell ? deploymentBlock : this.FORK_BLOCK());
 
         payload = useDeployedSpell ? SpellPayload(deployedSpell) : deployPayload();
         bytes32 payloadCodehash = address(payload).codehash;
@@ -50,11 +52,19 @@ abstract contract SpellPayloadForkTest is Test {
         assertTrue(TEST_HALO_STARGUARD.prob(), "Halo payload plot is not executable");
     }
 
-    function deploymentInfo() internal pure virtual returns (address, bytes32, uint256) {
-        return (address(0), bytes32(0), 0);
+    function DEPLOYED_SPELL() external pure virtual returns (address) {
+        return address(0);
     }
 
-    function forkBlock() internal pure virtual returns (uint256);
+    function DEPLOYED_SPELL_CODEHASH() external pure virtual returns (bytes32) {
+        return bytes32(0);
+    }
+
+    function DEPLOYED_SPELL_BLOCK() external pure virtual returns (uint256) {
+        return 0;
+    }
+
+    function FORK_BLOCK() external pure virtual returns (uint256);
     function deployPayload() internal virtual returns (SpellPayload);
     function setUpSub() internal virtual;
 }
