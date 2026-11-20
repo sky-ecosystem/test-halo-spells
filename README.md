@@ -29,7 +29,7 @@ forge test --match-contract TestHaloEthereum_20261203_ForkTest -vvv
 
 With the deployment constants unset, CI forks Ethereum at block `26451291` using `ETH_RPC_URL`, deploys a fresh payload on the fork, and logs its runtime code hash. After deployment, fill in `DEPLOYED_PAYLOAD`, `DEPLOYED_PAYLOAD_CODEHASH`, and `DEPLOYED_PAYLOAD_BLOCK` in the test contract. The fixture forks at that block and checks the deployed payload's runtime code hash. The deployment block must still contain the pilot's pre-initialization state.
 
-The base `setUp()` calls the concrete `setUpSub()` to select the fork and payload and register the Halo facet on the Beacon. The base then sets StarGuard's seven-day plot window, grants it a SubProxy ward, and plots the payload with its runtime code hash. The execution test calls `StarGuard.exec` as an unprivileged keeper and verifies the initialized state.
+The base `setUp()` selects the fork and deploys or loads the payload using the concrete test's overrides. It calls `setUpSub()` to register the Halo facet on the Beacon, then sets StarGuard's seven-day plot window, grants it a SubProxy ward, and plots the payload with its runtime code hash. The execution test calls `StarGuard.exec` as an unprivileged keeper and verifies the initialized state.
 
 Before release, rehearse the final Core cast from its pre-cast state. Check that the cast plots the approved payload address and runtime hash with a seven-day deadline, then execute that plot. Verify the Safe owners, thresholds, modules, and guards. Reconcile the Facility's `Rely/Deny`, `Kiss/Diss`, and `AddFreezer/RemoveFreezer` history through the rehearsal base block to account for all existing wards, buds, and freezers.
 

@@ -11,6 +11,7 @@ import {BeaconConfig} from "diamond-pau/src/libraries/BeaconConfig.sol";
 import {NFATFacility} from "nfat/src/NFATFacility.sol";
 import {IAdministeredAgent} from "pau-administered-agent/src/interfaces/IAdministeredAgent.sol";
 
+import {SpellPayload} from "../SpellPayload.sol";
 import {SpellPayloadForkTest} from "../SpellPayload.t.sol";
 import {TestHaloEthereum_20261203} from "./TestHaloEthereum_20261203.sol";
 
@@ -40,28 +41,22 @@ contract TestHaloEthereum_20261203_ForkTest is SpellPayloadForkTest {
 
     bytes32 internal constant DEFAULT_ADMIN_ROLE = bytes32(0);
     bytes32 internal constant ALLOCATOR_ROLE = keccak256("ALLOCATOR_ROLE");
-    TestHaloEthereum_20261203 internal payload;
 
-    function setUpSub() internal override returns (address, bytes32) {
-        bool useDeployedPayload = DEPLOYED_PAYLOAD != address(0);
-        assertTrue(
-            useDeployedPayload == (DEPLOYED_PAYLOAD_CODEHASH != bytes32(0))
-                && useDeployedPayload == (DEPLOYED_PAYLOAD_BLOCK != 0),
-            "Set the deployed payload address, code hash, and block together"
-        );
-        vm.createSelectFork(vm.envString("ETH_RPC_URL"), useDeployedPayload ? DEPLOYED_PAYLOAD_BLOCK : FORK_BLOCK);
+    function deploymentInfo() internal pure override returns (address, bytes32, uint256) {
+        return (DEPLOYED_PAYLOAD, DEPLOYED_PAYLOAD_CODEHASH, DEPLOYED_PAYLOAD_BLOCK);
+    }
 
-        payload = useDeployedPayload ? TestHaloEthereum_20261203(DEPLOYED_PAYLOAD) : new TestHaloEthereum_20261203();
-        bytes32 payloadCodehash = address(payload).codehash;
-        if (useDeployedPayload) {
-            assertEq(payloadCodehash, DEPLOYED_PAYLOAD_CODEHASH, "Deployed payload code hash mismatch");
-        } else {
-            emit log_named_bytes32("Fresh payload code hash", payloadCodehash);
-        }
+    function forkBlock() internal pure override returns (uint256) {
+        return FORK_BLOCK;
+    }
 
+    function deployPayload() internal override returns (SpellPayload) {
+        return new TestHaloEthereum_20261203();
+    }
+
+    function setUpSub() internal override {
         vm.prank(SKY_PAUSE_PROXY);
         BeaconConfig.setNFATHaloIntegration(PAU_BEACON, TEST_HALO_NFAT_FACET);
-        return (address(payload), payloadCodehash);
     }
 
     function test_ExecuteInitializesPilot() external {

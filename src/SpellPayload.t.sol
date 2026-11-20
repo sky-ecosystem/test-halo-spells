@@ -19,21 +19,44 @@ interface StarGuardLike {
 abstract contract SpellPayloadForkTest is Test {
     address internal constant SKY_PAUSE_PROXY = 0xBE8E3e3618f7474F8cB1d074A26afFef007E98FB;
     StarGuardLike internal constant TEST_HALO_STARGUARD = StarGuardLike(0x5dc7A3700Dc0508f5E127FA23acd83cc2E1D6056);
+    SpellPayload internal payload;
 
     function setUp() public {
-        (address payloadAddress, bytes32 payloadCodehash) = setUpSub();
+        (address deployedPayload, bytes32 deployedCodehash, uint256 deploymentBlock) = deploymentInfo();
+        bool useDeployedPayload = deployedPayload != address(0);
+        assertTrue(
+            useDeployedPayload == (deployedCodehash != bytes32(0)) && useDeployedPayload == (deploymentBlock != 0),
+            "Set the deployed payload address, code hash, and block together"
+        );
+        vm.createSelectFork(vm.envString("ETH_RPC_URL"), useDeployedPayload ? deploymentBlock : forkBlock());
+
+        payload = useDeployedPayload ? SpellPayload(deployedPayload) : deployPayload();
+        bytes32 payloadCodehash = address(payload).codehash;
+        if (useDeployedPayload) {
+            assertEq(payloadCodehash, deployedCodehash, "Deployed payload code hash mismatch");
+        } else {
+            emit log_named_bytes32("Fresh payload code hash", payloadCodehash);
+        }
+
+        setUpSub();
 
         vm.startPrank(SKY_PAUSE_PROXY);
         // TODO: After the November 19, 2026 Core spell casts, move the pinned fork past the cast and remove these two calls.
         TEST_HALO_STARGUARD.file("maxDelay", 7 days);
         SubProxyLike(TEST_HALO_STARGUARD.subProxy()).rely(address(TEST_HALO_STARGUARD));
 
-        TEST_HALO_STARGUARD.plot(payloadAddress, payloadCodehash);
+        TEST_HALO_STARGUARD.plot(address(payload), payloadCodehash);
         vm.stopPrank();
         assertTrue(TEST_HALO_STARGUARD.prob(), "Halo payload plot is not executable");
     }
 
-    function setUpSub() internal virtual returns (address payloadAddress, bytes32 payloadCodehash);
+    function deploymentInfo() internal pure virtual returns (address, bytes32, uint256) {
+        return (address(0), bytes32(0), 0);
+    }
+
+    function forkBlock() internal pure virtual returns (uint256);
+    function deployPayload() internal virtual returns (SpellPayload);
+    function setUpSub() internal virtual;
 }
 
 contract PayloadExample is SpellPayload {
