@@ -20,7 +20,7 @@ import {IAdministeredAgent} from "pau-administered-agent/src/interfaces/IAdminis
 
 import {SpellPayload} from "../SpellPayload.sol";
 
-/// @notice Activates the Test Halo DPAU and its USDS NFAT Facility on Ethereum.
+/// @notice Initializes the Test NFAT Facility and its Diamond PAU for Test Halo on Ethereum.
 contract TestHaloEthereum_20261203 is SpellPayload {
     error PilotNotReady();
 
@@ -43,7 +43,7 @@ contract TestHaloEthereum_20261203 is SpellPayload {
     address internal constant TEST_HALO_AGENT_REVOKER = NFAT_FACILITY_FREEZER;
 
     // Proposed values from the Osero NFAT Pilot Ramp-Up Plan, reviewed 2026-11-19.
-    // "December 3 setup and shared funding" specifies the 20% annual cap for the pilot Facility.
+    // "December 3 setup and shared funding" specifies the 20% annual cap for the Test NFAT Facility.
     uint256 internal constant MAX_ANNUAL_GROWTH_RATE = 0.2e18;
 
     // Phase 1 issuance and interest limits from the Osero NFAT Pilot Ramp-Up Plan reviewed on 2026-11-19.
@@ -88,7 +88,7 @@ contract TestHaloEthereum_20261203 is SpellPayload {
         // Call PAUInit.init with the Test Halo PAU instance and the NFAT_HALO_FACET integration.
         PAUInit.init(pau, integrationIds);
 
-        // 2. Initialize and authorize the Halo agent.
+        // 2. Initialize and authorize the Test Halo AdministeredAgent.
         address[] memory actors = new address[](1);
         actors[0] = SOTER_RELAYER;
         address[] memory revokers = new address[](1);
@@ -105,11 +105,11 @@ contract TestHaloEthereum_20261203 is SpellPayload {
         // Call PAUInit.addAllocator to grant ALLOCATOR_ROLE on Test Halo AccessControls.
         PAUInit.addAllocator(pau, TEST_HALO_AGENT);
 
-        // 3. Configure Halo issuance and repayment.
+        // 3. Configure Test Halo issuance and repayment.
         INFATHaloController controller = INFATHaloController(TEST_HALO_CONTROLLER);
         IRateLimits rateLimits = IRateLimits(TEST_HALO_RATE_LIMITS);
 
-        // Call nfatHalo_setMaxAnnualGrowthRate on the Test Halo Controller for the NFAT Facility at 20%.
+        // Call nfatHalo_setMaxAnnualGrowthRate on the Test Halo Controller for the Test NFAT Facility at 20%.
         controller.nfatHalo_setMaxAnnualGrowthRate(NFAT_FACILITY, MAX_ANNUAL_GROWTH_RATE);
 
         // Call setRateLimitData on Test Halo RateLimits for NFAT issuance to the Osero ALMProxy.
@@ -129,11 +129,11 @@ contract TestHaloEthereum_20261203 is SpellPayload {
             controller.nfatHalo_getRepayInterestRateLimitKey(NFAT_FACILITY, USDS), REPAY_INTEREST_MAX, REFILL_RATE
         );
 
-        // 4. Initialize the Facility.
+        // 4. Initialize the Test NFAT Facility.
         address[] memory freezers = new address[](1);
         freezers[0] = NFAT_FACILITY_FREEZER;
 
-        // Call NFATInit.init with the Test Halo Facility configuration.
+        // Call NFATInit.init with the Test NFAT Facility configuration.
         NFATInit.init(
             NFAT_FACILITY,
             NFATConfig({
