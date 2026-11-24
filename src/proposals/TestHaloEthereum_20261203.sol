@@ -46,11 +46,11 @@ contract TestHaloEthereum_20261203 is SpellPayload {
     // "December 3 setup and shared funding" specifies the 20% annual cap for the pilot Facility.
     uint256 internal constant MAX_ANNUAL_GROWTH_RATE = 0.2e18;
 
-    // Phase 1 "Onchain parameters", Halo NFATHaloFacet rows for issue, repayPrincipal, and repayInterest.
+    // Original Phase 1 rate limits from the Osero NFAT Pilot Ramp-Up Plan reviewed on 2026-11-19.
     uint256 internal constant ISSUE_MAX = 5_000_000e18;
     uint256 internal constant REPAY_PRINCIPAL_MAX = 5_000_000e18;
     uint256 internal constant REPAY_INTEREST_MAX = 1_000_000e18;
-    // The same rows specify 1M USDS/day. RateLimits applies the slope in USDS base units per second.
+    // RateLimits applies the slope in USDS base units per second.
     uint256 internal constant REFILL_RATE = uint256(1_000_000e18) / 1 days;
 
     // PAUInit defines both role IDs. DEFAULT_ADMIN_ROLE is the OpenZeppelin AccessControl zero role.
@@ -70,6 +70,7 @@ contract TestHaloEthereum_20261203 is SpellPayload {
     function execute() external override {
         if (!_pilotReady()) revert PilotNotReady();
 
+        // 1. Initialize the Diamond PAU.
         PAUInstance memory pau = PAUInstance({
             accessControls: TEST_HALO_ACCESS_CONTROLS,
             almProxy: TEST_HALO_ALM_PROXY,
@@ -80,17 +81,16 @@ contract TestHaloEthereum_20261203 is SpellPayload {
         bytes32[] memory integrationIds = new bytes32[](1);
         integrationIds[0] = BeaconConfig.NFAT_HALO_INTEGRATION;
 
-        // Grant the Test Halo Controller the CONTROLLER role on the Test Halo ALMProxy and RateLimits.
-        // Import the NFAT_HALO_FACET integration from the Sky PAU Beacon into the Test Halo Controller.
+        // Call PAUInit.init with the Test Halo PAU instance and the NFAT_HALO_FACET integration.
         PAUInit.init(pau, integrationIds);
 
+        // 2. Initialize and authorize the Halo agent.
         address[] memory actors = new address[](1);
         actors[0] = SOTER_RELAYER;
         address[] memory revokers = new address[](1);
         revokers[0] = TEST_HALO_AGENT_REVOKER;
 
-        // Set the Test Halo ALM Relayer Safe as the sole AdministeredAgent actor and the Test Halo ALM Freezer Safe
-        // as the sole revoker.
+        // Call AdministeredAgentInit.init with the ALM Relayer Safe as actor and the ALM Freezer Safe as revoker.
         AdministeredAgentInit.init(
             TEST_HALO_AGENT,
             AdministeredAgentInitParams({
@@ -98,38 +98,37 @@ contract TestHaloEthereum_20261203 is SpellPayload {
             })
         );
 
-        // Grant the Test Halo AdministeredAgent the ALLOCATOR_ROLE on Test Halo AccessControls.
+        // Call PAUInit.addAllocator to grant ALLOCATOR_ROLE on Test Halo AccessControls.
         PAUInit.addAllocator(pau, TEST_HALO_AGENT);
 
+        // 3. Configure Halo issuance and repayment.
         INFATHaloController controller = INFATHaloController(TEST_HALO_CONTROLLER);
         IRateLimits rateLimits = IRateLimits(TEST_HALO_RATE_LIMITS);
 
-        // Set the Test Halo NFAT Facility's maximum annual interest growth rate to 20%.
+        // Call nfatHalo_setMaxAnnualGrowthRate on the Test Halo Controller for the NFAT Facility at 20%.
         controller.nfatHalo_setMaxAnnualGrowthRate(NFAT_FACILITY, MAX_ANNUAL_GROWTH_RATE);
 
-        // Set a 5,000,000 USDS issuance limit with a refill rate of 1,000,000 USDS per day
-        // for NFATs issued by the Test Halo NFAT Facility to the Osero ALMProxy.
+        // Call setRateLimitData on Test Halo RateLimits for NFAT issuance to the Osero ALMProxy.
         rateLimits.setRateLimitData(
             controller.nfatHalo_getIssueRateLimitKey(NFAT_FACILITY, OSERO_ALM_PROXY), ISSUE_MAX, REFILL_RATE
         );
 
-        // Set the USDS principal repayment limit for the Test Halo NFAT Facility to 5,000,000 USDS
-        // with a refill rate of 1,000,000 USDS per day.
+        // Call setRateLimitData on Test Halo RateLimits for USDS principal repayment.
+        // TODO: Match the proposed capacity of 50,000,000 USDS and refill of 50,000,000 USDS / 1 day.
         rateLimits.setRateLimitData(
             controller.nfatHalo_getRepayPrincipalRateLimitKey(NFAT_FACILITY, USDS), REPAY_PRINCIPAL_MAX, REFILL_RATE
         );
 
-        // Set the USDS interest repayment limit for the Test Halo NFAT Facility to 1,000,000 USDS
-        // with a refill rate of 1,000,000 USDS per day.
+        // Call setRateLimitData on Test Halo RateLimits for USDS interest repayment.
         rateLimits.setRateLimitData(
             controller.nfatHalo_getRepayInterestRateLimitKey(NFAT_FACILITY, USDS), REPAY_INTEREST_MAX, REFILL_RATE
         );
 
+        // 4. Initialize the Facility.
         address[] memory freezers = new address[](1);
         freezers[0] = NFAT_FACILITY_FREEZER;
 
-        // Set the Test Halo ALMProxy as the NFAT Facility recipient and authorize it to issue NFATs.
-        // Grant the Test Halo ALM Freezer Safe permission to stop the NFAT Facility.
+        // Call NFATInit.init with the Test Halo Facility configuration.
         NFATInit.init(
             NFAT_FACILITY,
             NFATConfig({
@@ -143,7 +142,8 @@ contract TestHaloEthereum_20261203 is SpellPayload {
             })
         );
 
-        // Grant the PAS Configurator the DEFAULT_ADMIN_ROLE on Test Halo AccessControls and RateLimits.
+        // 5. Authorize the PAS Configurator.
+        // Call PASAuthorizeInPAU.authorize to grant DEFAULT_ADMIN_ROLE on Test Halo AccessControls and RateLimits.
         PASAuthorizeInPAU.authorize(PAS_CONFIGURATOR, TEST_HALO_ACCESS_CONTROLS, TEST_HALO_RATE_LIMITS);
     }
 
