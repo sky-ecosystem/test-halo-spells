@@ -49,6 +49,9 @@ contract TestHaloEthereum_20261203_ForkTest is SpellPayloadForkTest {
     }
 
     function setUpSub() internal override {
+        // The Core spell that authorizes this Test Halo spell in StarGuard will also register the NFAT Halo
+        // integration on the Beacon. Register it here for pre-cast forks. Remove this setup once the fork
+        // includes that Core cast.
         vm.prank(SKY_PAUSE_PROXY);
         BeaconConfig.setNFATHaloIntegration(PAU_BEACON, TEST_HALO_NFAT_FACET);
     }
