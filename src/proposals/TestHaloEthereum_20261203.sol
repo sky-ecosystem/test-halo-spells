@@ -86,6 +86,12 @@ contract TestHaloEthereum_20261203 is SpellPayload {
         integrationIds[0] = BeaconConfig.NFAT_HALO_INTEGRATION;
 
         // Call PAUInit.init with the Test Halo PAU instance and the NFAT_HALO_FACET integration.
+        //   inst.accessControls = 0x241c83227a30D5C28Ab8641F99B2708ffb8B11e7
+        //   inst.almProxy = 0xBEE5C2E8436e9834e6890A528E5B294D93b2Eec7
+        //   inst.beacon = 0x829dC2b7E94B1954F0764E573f2E0d45Afa28199
+        //   inst.controller = 0x37F628D95ceC5aDA038A1cca734573dbcb79d1cB
+        //   inst.rateLimits = 0x372d6D3f411039B2341203EAB3CCC89D799aC0AE
+        //   integrationIds = [bytes32("NFAT_HALO_FACET")]
         PAUInit.init(pau, integrationIds);
 
         // 2. Initialize and authorize the Test Halo AdministeredAgent.
@@ -95,6 +101,11 @@ contract TestHaloEthereum_20261203 is SpellPayload {
         revokers[0] = TEST_HALO_AGENT_REVOKER;
 
         // Call AdministeredAgentInit.init with the ALM Relayer Safe as actor and the ALM Freezer Safe as revoker.
+        //   agent = 0x1BbfC98a7d11E007CFA4119f8014Df42A4D55577
+        //   p.admins = []
+        //   p.actors = [0xfc6C70F76143565989385aB6B7F5acFa351c04e5]
+        //   p.grantors = []
+        //   p.revokers = [0xAc18FBCA42aC8cE3A22a5B057c88A877AAB38DFd]
         AdministeredAgentInit.init(
             TEST_HALO_AGENT,
             AdministeredAgentInitParams({
@@ -103,21 +114,37 @@ contract TestHaloEthereum_20261203 is SpellPayload {
         );
 
         // Call PAUInit.addAllocator to grant ALLOCATOR_ROLE on Test Halo AccessControls.
+        //   inst = the PAUInstance from step 1
+        //   agent = 0x1BbfC98a7d11E007CFA4119f8014Df42A4D55577
         PAUInit.addAllocator(pau, TEST_HALO_AGENT);
 
         // 3. Configure Test Halo issuance and repayment.
         INFATHaloController controller = INFATHaloController(TEST_HALO_CONTROLLER);
         IRateLimits rateLimits = IRateLimits(TEST_HALO_RATE_LIMITS);
 
-        // Call nfatHalo_setMaxAnnualGrowthRate on the Test Halo Controller for the Test NFAT Facility at 20%.
+        // Call nfatHalo_setMaxAnnualGrowthRate on the Test Halo Controller.
+        //   facility = 0x02Cb9629B0806b11202C59433eCe4e664C521128 (Test NFAT Facility)
+        //   maxAnnualGrowthRate = 0.2e18 WAD (20%)
         controller.nfatHalo_setMaxAnnualGrowthRate(NFAT_FACILITY, MAX_ANNUAL_GROWTH_RATE);
 
         // Call setRateLimitData on Test Halo RateLimits for NFAT issuance to the Osero ALMProxy.
+        //   key = 0x1b3adcdc77e43fd4c06a965d4563cdb2e9c758e7c3320092a9be7313f33a48c7
+        //   maxAmount = 5_000_000e18 (5,000,000 USDS)
+        //   slope = 1,000,000 USDS / 1 day
+        //   Key getter nfatHalo_getIssueRateLimitKey(facility, to)
+        //     facility = 0x02Cb9629B0806b11202C59433eCe4e664C521128
+        //     to = 0x6d370e359e9cbd0Fd35Bb38fAF705D84238CB884
         rateLimits.setRateLimitData(
             controller.nfatHalo_getIssueRateLimitKey(NFAT_FACILITY, OSERO_ALM_PROXY), ISSUE_MAX, REFILL_RATE
         );
 
         // Call setRateLimitData on Test Halo RateLimits for USDS principal repayment.
+        //   key = 0x52fd2c3f2939dbfc437a1bfc33c0ec043b8e0b62ddd3ca514f8d571a9b8d784e
+        //   maxAmount = 50_000_000e18 (50,000,000 USDS)
+        //   slope = 50,000,000 USDS / 1 day
+        //   Key getter nfatHalo_getRepayPrincipalRateLimitKey(facility, gem)
+        //     facility = 0x02Cb9629B0806b11202C59433eCe4e664C521128
+        //     gem = 0xdC035D45d973E3EC169d2276DDab16f1e407384F
         rateLimits.setRateLimitData(
             controller.nfatHalo_getRepayPrincipalRateLimitKey(NFAT_FACILITY, USDS),
             REPAY_PRINCIPAL_MAX,
@@ -125,6 +152,12 @@ contract TestHaloEthereum_20261203 is SpellPayload {
         );
 
         // Call setRateLimitData on Test Halo RateLimits for USDS interest repayment.
+        //   key = 0x4e9d99704b5f09052f571cd68857ba0c4a95f8d7549e01d1615a741ca0b49ad0
+        //   maxAmount = 1_000_000e18 (1,000,000 USDS)
+        //   slope = 1,000,000 USDS / 1 day
+        //   Key getter nfatHalo_getRepayInterestRateLimitKey(facility, gem)
+        //     facility = 0x02Cb9629B0806b11202C59433eCe4e664C521128
+        //     gem = 0xdC035D45d973E3EC169d2276DDab16f1e407384F
         rateLimits.setRateLimitData(
             controller.nfatHalo_getRepayInterestRateLimitKey(NFAT_FACILITY, USDS), REPAY_INTEREST_MAX, REFILL_RATE
         );
@@ -134,6 +167,14 @@ contract TestHaloEthereum_20261203 is SpellPayload {
         freezers[0] = NFAT_FACILITY_FREEZER;
 
         // Call NFATInit.init with the Test NFAT Facility configuration.
+        //   facility_ = 0x02Cb9629B0806b11202C59433eCe4e664C521128 (Test NFAT Facility)
+        //   cfg.gem = 0xdC035D45d973E3EC169d2276DDab16f1e407384F
+        //   cfg.name = "Pilot Test Allocation"
+        //   cfg.symbol = "$PTA"
+        //   cfg.almProxy = 0xBEE5C2E8436e9834e6890A528E5B294D93b2Eec7
+        //   cfg.identityNetwork = address(0)
+        //   cfg.baseURI = ""
+        //   cfg.freezers = [0xAc18FBCA42aC8cE3A22a5B057c88A877AAB38DFd]
         NFATInit.init(
             NFAT_FACILITY,
             NFATConfig({
@@ -149,6 +190,9 @@ contract TestHaloEthereum_20261203 is SpellPayload {
 
         // 5. Authorize the PAS Configurator.
         // Call PASAuthorizeInPAU.authorize to grant DEFAULT_ADMIN_ROLE on Test Halo AccessControls and RateLimits.
+        //   configurator = 0xb7E61Df6CAb0A51E9A5dab1A7DD3f942dDe5b929
+        //   accessControls = 0x241c83227a30D5C28Ab8641F99B2708ffb8B11e7
+        //   rateLimits = 0x372d6D3f411039B2341203EAB3CCC89D799aC0AE
         PASAuthorizeInPAU.authorize(PAS_CONFIGURATOR, TEST_HALO_ACCESS_CONTROLS, TEST_HALO_RATE_LIMITS);
     }
 
