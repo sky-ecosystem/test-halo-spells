@@ -20,7 +20,6 @@ import {IAdministeredAgent} from "pau-administered-agent/src/interfaces/IAdminis
 
 import {SpellPayload} from "../SpellPayload.sol";
 
-/// @notice Initializes the Test NFAT Facility and its Diamond PAU for Test Halo on Ethereum.
 contract TestHaloEthereum_20261203 is SpellPayload {
     error PilotNotReady();
 
