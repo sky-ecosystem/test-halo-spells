@@ -161,16 +161,16 @@ contract TestHaloEthereum_20261203_ForkTest is SpellPayloadForkTest {
         assertEq(controller.nfatHalo_getIssueRateLimitKey(NFAT_FACILITY, OSERO_ALM_PROXY), issueKey);
         assertEq(controller.nfatHalo_getRepayPrincipalRateLimitKey(NFAT_FACILITY, USDS), repayPrincipalKey);
         assertEq(controller.nfatHalo_getRepayInterestRateLimitKey(NFAT_FACILITY, USDS), repayInterestKey);
-        _assertFullBucket(issueKey, 5_000_000e18);
-        _assertFullBucket(repayPrincipalKey, 5_000_000e18);
-        _assertFullBucket(repayInterestKey, 1_000_000e18);
+        _assertFullBucket(issueKey, 5_000_000e18, uint256(1_000_000e18) / 1 days);
+        _assertFullBucket(repayPrincipalKey, 50_000_000e18, uint256(50_000_000e18) / 1 days);
+        _assertFullBucket(repayInterestKey, 1_000_000e18, uint256(1_000_000e18) / 1 days);
     }
 
-    function _assertFullBucket(bytes32 key, uint256 capacity) internal view {
+    function _assertFullBucket(bytes32 key, uint256 capacity, uint256 slope) internal view {
         IRateLimits rateLimits = IRateLimits(TEST_HALO_RATE_LIMITS);
         IRateLimits.RateLimitData memory data = rateLimits.getRateLimitData(key);
         assertEq(data.maxAmount, capacity);
-        assertEq(data.slope, uint256(1_000_000e18) / 1 days);
+        assertEq(data.slope, slope);
         assertEq(data.lastAmount, capacity);
         assertEq(data.lastUpdated, block.timestamp);
         assertEq(rateLimits.getCurrentRateLimit(key), capacity);

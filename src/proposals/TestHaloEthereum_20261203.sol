@@ -46,12 +46,16 @@ contract TestHaloEthereum_20261203 is SpellPayload {
     // "December 3 setup and shared funding" specifies the 20% annual cap for the pilot Facility.
     uint256 internal constant MAX_ANNUAL_GROWTH_RATE = 0.2e18;
 
-    // Original Phase 1 rate limits from the Osero NFAT Pilot Ramp-Up Plan reviewed on 2026-11-19.
+    // Phase 1 issuance and interest limits from the Osero NFAT Pilot Ramp-Up Plan reviewed on 2026-11-19.
     uint256 internal constant ISSUE_MAX = 5_000_000e18;
-    uint256 internal constant REPAY_PRINCIPAL_MAX = 5_000_000e18;
     uint256 internal constant REPAY_INTEREST_MAX = 1_000_000e18;
     // RateLimits applies the slope in USDS base units per second.
     uint256 internal constant REFILL_RATE = uint256(1_000_000e18) / 1 days;
+
+    // Principal repayment capacity and refill from the November 23 Atlas proposal.
+    // https://github.com/sky-ecosystem/next-gen-atlas/blob/f5df4585926d2c4f65c772bd35fd8d890fd85000/content/A.1%20-%20The-Governance-Scope.md#L6716-L6721
+    uint256 internal constant REPAY_PRINCIPAL_MAX = 50_000_000e18;
+    uint256 internal constant REPAY_PRINCIPAL_REFILL_RATE = uint256(50_000_000e18) / 1 days;
 
     // PAUInit defines both role IDs. DEFAULT_ADMIN_ROLE is the OpenZeppelin AccessControl zero role.
     // https://github.com/sky-ecosystem/diamond-pau/blob/b0b7efd0d56f83b4543381750283fb77c718d3e5/deploy/PAUInit.sol#L74-L75
@@ -114,9 +118,10 @@ contract TestHaloEthereum_20261203 is SpellPayload {
         );
 
         // Call setRateLimitData on Test Halo RateLimits for USDS principal repayment.
-        // TODO: Match the proposed capacity of 50,000,000 USDS and refill of 50,000,000 USDS / 1 day.
         rateLimits.setRateLimitData(
-            controller.nfatHalo_getRepayPrincipalRateLimitKey(NFAT_FACILITY, USDS), REPAY_PRINCIPAL_MAX, REFILL_RATE
+            controller.nfatHalo_getRepayPrincipalRateLimitKey(NFAT_FACILITY, USDS),
+            REPAY_PRINCIPAL_MAX,
+            REPAY_PRINCIPAL_REFILL_RATE
         );
 
         // Call setRateLimitData on Test Halo RateLimits for USDS interest repayment.
