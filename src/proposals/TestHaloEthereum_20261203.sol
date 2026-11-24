@@ -42,14 +42,15 @@ contract TestHaloEthereum_20261203 is SpellPayload {
     address internal constant NFAT_FACILITY_FREEZER = 0xAc18FBCA42aC8cE3A22a5B057c88A877AAB38DFd;
     address internal constant TEST_HALO_AGENT_REVOKER = NFAT_FACILITY_FREEZER;
 
-    // Proposed values from the Osero NFAT Pilot Ramp-Up Plan, reviewed 2026-11-19.
-    // "December 3 setup and shared funding" specifies the 20% annual cap for the Test NFAT Facility.
+    // Maximum annual growth rate for the Test NFAT Facility in the November 23 Atlas proposal.
+    // https://github.com/sky-ecosystem/next-gen-atlas/blob/f5df4585926d2c4f65c772bd35fd8d890fd85000/content/A.1%20-%20The-Governance-Scope.md#L6730-L6732
     uint256 internal constant MAX_ANNUAL_GROWTH_RATE = 0.2e18;
 
-    // Phase 1 issuance and interest limits from the Osero NFAT Pilot Ramp-Up Plan reviewed on 2026-11-19.
+    // Phase 1 issuance and fixed interest repayment limits in the November 23 Atlas proposal.
+    // https://github.com/sky-ecosystem/next-gen-atlas/blob/f5df4585926d2c4f65c772bd35fd8d890fd85000/content/A.1%20-%20The-Governance-Scope.md#L6704-L6710
+    // https://github.com/sky-ecosystem/next-gen-atlas/blob/f5df4585926d2c4f65c772bd35fd8d890fd85000/content/A.1%20-%20The-Governance-Scope.md#L6723-L6728
     uint256 internal constant ISSUE_MAX = 5_000_000e18;
     uint256 internal constant REPAY_INTEREST_MAX = 1_000_000e18;
-    // RateLimits applies the slope in USDS base units per second.
     uint256 internal constant REFILL_RATE = uint256(1_000_000e18) / 1 days;
 
     // Principal repayment capacity and refill from the November 23 Atlas proposal.
