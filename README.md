@@ -37,7 +37,7 @@ The opening round-trip test funds the Osero ALMProxy on the fork and uses it to 
 
 Before release, rehearse the final Core cast from its pre-cast state. Check that the Core cast registers the approved Beacon integration and plots the approved payload address and runtime hash with a seven-day deadline. Execute that plot through `StarGuard.exec()`. Verify the Safe owners, thresholds, modules, and guards. Reconcile the Facility's `Rely/Deny`, `Kiss/Diss`, and `AddFreezer/RemoveFreezer` history through the rehearsal base block to account for all existing wards, buds, and freezers.
 
-The dated [pilot payload](src/proposals/TestHaloEthereum_20261203.sol) and its [matching test](src/proposals/TestHaloEthereum_20261203.t.sol) are licensed under the GNU AGPL v3 or later. [License](LICENSES/AGPL-3.0.txt)
+The pilot payload and tests are licensed under the GNU AGPL v3 or later. [License](LICENSES/AGPL-3.0.txt)
 
 ## Upstream reference
 
