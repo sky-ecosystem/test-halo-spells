@@ -10,13 +10,14 @@ import {IRateLimits} from "diamond-pau/src/interfaces/IRateLimits.sol";
 import {BeaconConfig} from "diamond-pau/src/libraries/BeaconConfig.sol";
 import {NFATFacility} from "nfat/src/NFATFacility.sol";
 import {IAdministeredAgent} from "pau-administered-agent/src/interfaces/IAdministeredAgent.sol";
+import {IERC20} from "forge-std/interfaces/IERC20.sol";
 
 import {SpellPayload} from "../SpellPayload.sol";
 import {SpellPayloadForkTest} from "../SpellPayload.t.sol";
 import {TestHaloEthereum_20261203} from "./TestHaloEthereum_20261203.sol";
 
 contract TestHaloEthereum_20261203_ForkTest is SpellPayloadForkTest {
-    uint256 internal constant FORK_BLOCK = 26451291;
+    uint256 internal constant FORK_BLOCK = 26478359;
     address internal constant DEPLOYED_SPELL = address(0);
     bytes32 internal constant DEPLOYED_SPELL_CODEHASH = bytes32(0);
     uint256 internal constant DEPLOYED_SPELL_BLOCK = 0;
@@ -62,13 +63,87 @@ contract TestHaloEthereum_20261203_ForkTest is SpellPayloadForkTest {
         assertEq(facility.deposits(OSERO_ALM_PROXY), 0);
 
         vm.prank(makeAddr("keeper"));
-        assertEq(TEST_HALO_STARGUARD.exec(), address(payload));
+        uint256 gasBefore = gasleft();
+        address executed = TEST_HALO_STARGUARD.exec();
+        uint256 execGas = gasBefore - gasleft();
+        emit log_named_uint("StarGuard.exec gas", execGas);
+        emit log_named_uint("Mainnet fork block gas limit", block.gaslimit);
+        // Include intrinsic gas for a transaction with a four-byte selector.
+        assertLt(execGas + 21_064, block.gaslimit, "StarGuard execution exceeds the block gas limit");
+        assertEq(executed, address(payload));
 
         assertFalse(payload.isExecutable(), "Initialized payload is still executable");
         _assertPau(BeaconConfig.buildNFATHaloIntegration(TEST_HALO_NFAT_FACET));
         _assertAgent();
         _assertRateLimits();
         _assertFacility();
+    }
+
+    function test_OpeningRoundTrip() external {
+        vm.prank(makeAddr("keeper"));
+        assertEq(TEST_HALO_STARGUARD.exec(), address(payload));
+
+        NFATFacility facility = NFATFacility(NFAT_FACILITY);
+        IERC20 usds = IERC20(USDS);
+        INFATHaloController controller = INFATHaloController(TEST_HALO_CONTROLLER);
+        IAdministeredAgent agent = IAdministeredAgent(TEST_HALO_AGENT);
+        uint256 principal = 1_000_000e18;
+        uint256 interest = 100e18;
+        uint256 tokenId = 1;
+        uint256 oseroBalance = usds.balanceOf(OSERO_ALM_PROXY);
+        uint256 haloBalance = usds.balanceOf(TEST_HALO_ALM_PROXY);
+        uint256 facilityBalance = usds.balanceOf(NFAT_FACILITY);
+
+        // Seed the Osero ALMProxy and exercise its Facility calls directly on the fork.
+        deal(USDS, OSERO_ALM_PROXY, oseroBalance + principal + interest);
+        vm.startPrank(OSERO_ALM_PROXY);
+        assertTrue(usds.approve(NFAT_FACILITY, principal + 1_000e18));
+        facility.subscribe(principal, "");
+        facility.withdraw(1_000e18);
+        facility.subscribe(1_000e18, "");
+        vm.stopPrank();
+        assertEq(facility.deposits(OSERO_ALM_PROXY), principal);
+
+        vm.prank(SOTER_RELAYER);
+        agent.call(
+            TEST_HALO_CONTROLLER,
+            abi.encodeCall(controller.nfatHalo_issue, (NFAT_FACILITY, OSERO_ALM_PROXY, tokenId, principal))
+        );
+        assertEq(facility.ownerOf(tokenId), OSERO_ALM_PROXY);
+        assertEq(facility.deposits(OSERO_ALM_PROXY), 0);
+        assertEq(usds.balanceOf(TEST_HALO_ALM_PROXY), haloBalance + principal);
+        assertEq(controller.nfatHalo_getCurrentMaxOutstandingInterest(NFAT_FACILITY, tokenId), 0);
+
+        skip(4 hours + 23 minutes);
+        assertGe(controller.nfatHalo_getCurrentMaxOutstandingInterest(NFAT_FACILITY, tokenId), interest);
+        vm.prank(OSERO_ALM_PROXY);
+        assertTrue(usds.transfer(TEST_HALO_ALM_PROXY, interest));
+        vm.prank(SOTER_RELAYER);
+        agent.call(
+            TEST_HALO_CONTROLLER, abi.encodeCall(controller.nfatHalo_repayInterest, (NFAT_FACILITY, tokenId, interest))
+        );
+        assertEq(facility.collectable(tokenId), interest);
+        vm.prank(OSERO_ALM_PROXY);
+        facility.collect(tokenId, interest);
+        assertEq(usds.balanceOf(OSERO_ALM_PROXY), oseroBalance + interest);
+
+        vm.prank(SOTER_RELAYER);
+        agent.call(
+            TEST_HALO_CONTROLLER,
+            abi.encodeCall(controller.nfatHalo_repayPrincipal, (NFAT_FACILITY, tokenId, principal))
+        );
+        assertEq(facility.collectable(tokenId), principal);
+        vm.prank(OSERO_ALM_PROXY);
+        facility.collect(tokenId, principal);
+
+        (bool issued, uint256 outstandingPrincipal,,) = controller.nfatHalo_getPosition(NFAT_FACILITY, tokenId);
+        assertTrue(issued);
+        assertEq(outstandingPrincipal, 0);
+        assertEq(facility.ownerOf(tokenId), OSERO_ALM_PROXY);
+        assertEq(facility.collectable(tokenId), 0);
+        assertEq(usds.balanceOf(OSERO_ALM_PROXY), oseroBalance + principal + interest);
+        assertEq(usds.balanceOf(TEST_HALO_ALM_PROXY), haloBalance);
+        assertEq(usds.balanceOf(NFAT_FACILITY), facilityBalance);
     }
 
     function test_ReadinessRejectsExistingControllerIntegration() external {

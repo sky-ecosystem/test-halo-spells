@@ -20,6 +20,8 @@ import {IAdministeredAgent} from "pau-administered-agent/src/interfaces/IAdminis
 
 import {SpellPayload} from "../SpellPayload.sol";
 
+/// @notice Initializes the Test NFAT Facility and its Diamond PAU for Test Halo.
+/// @custom:scope https://hackmd.io/s/SyMqjLG1mg#scope-proposed-actions
 contract TestHaloEthereum_20261203 is SpellPayload {
     error PilotNotReady();
 
@@ -119,18 +121,19 @@ contract TestHaloEthereum_20261203 is SpellPayload {
         PAUInit.addAllocator(pau, TEST_HALO_AGENT);
 
         // 3. Configure Test Halo issuance and repayment.
+        // Previous values are from Ethereum block 26478359 (https://etherscan.io/block/26478359).
         INFATHaloController controller = INFATHaloController(TEST_HALO_CONTROLLER);
         IRateLimits rateLimits = IRateLimits(TEST_HALO_RATE_LIMITS);
 
         // Call nfatHalo_setMaxAnnualGrowthRate on the Test Halo Controller.
         //   facility = 0x02Cb9629B0806b11202C59433eCe4e664C521128 (Test NFAT Facility)
-        //   maxAnnualGrowthRate = 0.2e18 WAD (20%)
+        //   maxAnnualGrowthRate = 0 -> 0.2e18 WAD (20%)
         controller.nfatHalo_setMaxAnnualGrowthRate(NFAT_FACILITY, MAX_ANNUAL_GROWTH_RATE);
 
         // Call setRateLimitData on Test Halo RateLimits for NFAT issuance to the Osero ALMProxy.
         //   key = 0x1b3adcdc77e43fd4c06a965d4563cdb2e9c758e7c3320092a9be7313f33a48c7
-        //   maxAmount = 5_000_000e18 (5,000,000 USDS)
-        //   slope = 1,000,000 USDS / 1 day
+        //   maxAmount = 0 -> 5_000_000e18 (5,000,000 USDS)
+        //   slope = 0 -> 1,000,000 USDS / 1 day
         //   Key getter nfatHalo_getIssueRateLimitKey(facility, to)
         //     facility = 0x02Cb9629B0806b11202C59433eCe4e664C521128
         //     to = 0x6d370e359e9cbd0Fd35Bb38fAF705D84238CB884
@@ -140,8 +143,8 @@ contract TestHaloEthereum_20261203 is SpellPayload {
 
         // Call setRateLimitData on Test Halo RateLimits for USDS principal repayment.
         //   key = 0x52fd2c3f2939dbfc437a1bfc33c0ec043b8e0b62ddd3ca514f8d571a9b8d784e
-        //   maxAmount = 50_000_000e18 (50,000,000 USDS)
-        //   slope = 50,000,000 USDS / 1 day
+        //   maxAmount = 0 -> 50_000_000e18 (50,000,000 USDS)
+        //   slope = 0 -> 50,000,000 USDS / 1 day
         //   Key getter nfatHalo_getRepayPrincipalRateLimitKey(facility, gem)
         //     facility = 0x02Cb9629B0806b11202C59433eCe4e664C521128
         //     gem = 0xdC035D45d973E3EC169d2276DDab16f1e407384F
@@ -153,8 +156,8 @@ contract TestHaloEthereum_20261203 is SpellPayload {
 
         // Call setRateLimitData on Test Halo RateLimits for USDS interest repayment.
         //   key = 0x4e9d99704b5f09052f571cd68857ba0c4a95f8d7549e01d1615a741ca0b49ad0
-        //   maxAmount = 1_000_000e18 (1,000,000 USDS)
-        //   slope = 1,000,000 USDS / 1 day
+        //   maxAmount = 0 -> 1_000_000e18 (1,000,000 USDS)
+        //   slope = 0 -> 1,000,000 USDS / 1 day
         //   Key getter nfatHalo_getRepayInterestRateLimitKey(facility, gem)
         //     facility = 0x02Cb9629B0806b11202C59433eCe4e664C521128
         //     gem = 0xdC035D45d973E3EC169d2276DDab16f1e407384F

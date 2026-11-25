@@ -5,12 +5,12 @@ import {Test} from "forge-std/Test.sol";
 import {SpellPayload} from "./SpellPayload.sol";
 
 interface SubProxyLike {
-    function rely(address account) external;
+    function wards(address account) external view returns (uint256);
 }
 
 interface StarGuardLike {
     function subProxy() external view returns (address);
-    function file(bytes32 what, uint256 data) external;
+    function maxDelay() external view returns (uint256);
     function plot(address addr, bytes32 tag) external;
     function prob() external view returns (bool);
     function exec() external returns (address);
@@ -52,13 +52,15 @@ abstract contract SpellPayloadForkTest is Test {
 
         setUpSub();
 
-        vm.startPrank(SKY_PAUSE_PROXY);
-        // TODO: After the November 19, 2026 Core spell casts, move the pinned fork past the cast and remove these two calls.
-        TEST_HALO_STARGUARD.file("maxDelay", 7 days);
-        SubProxyLike(TEST_HALO_STARGUARD.subProxy()).rely(address(TEST_HALO_STARGUARD));
+        assertEq(TEST_HALO_STARGUARD.maxDelay(), 7 days, "Unexpected StarGuard plot window");
+        assertEq(
+            SubProxyLike(TEST_HALO_STARGUARD.subProxy()).wards(address(TEST_HALO_STARGUARD)),
+            1,
+            "StarGuard is not a SubProxy ward"
+        );
 
+        vm.prank(SKY_PAUSE_PROXY);
         TEST_HALO_STARGUARD.plot(address(payload), payloadCodehash);
-        vm.stopPrank();
         assertTrue(TEST_HALO_STARGUARD.prob(), "Halo payload plot is not executable");
     }
 
