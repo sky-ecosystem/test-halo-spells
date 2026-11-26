@@ -31,9 +31,11 @@ forge test --match-contract TestHaloEthereum_20261203_ForkTest -vvv
 
 With the deployment constants unset, CI forks Ethereum at block `26478359` using `ETH_RPC_URL`, deploys a fresh payload on the fork, and logs its runtime code hash. After deployment, fill in `DEPLOYED_SPELL`, `DEPLOYED_SPELL_CODEHASH`, and `DEPLOYED_SPELL_BLOCK` in the test contract. The fixture forks at that block and checks the deployed payload's runtime code hash. The deployment block must include the Test Halo StarGuard onboarding and precede the pilot initialization.
 
-The fixture verifies the live StarGuard ward and seven-day plot window, stages the Halo facet registration on the Beacon, and plots the payload with its runtime code hash. The initialization test calls `StarGuard.exec()` as an unprivileged keeper, measures the gas against the fork block's gas limit, and verifies the initialized state.
+The fixture verifies the live StarGuard ward and seven-day plot window, stages the Halo facet registration on the Beacon, and plots the payload with its runtime code hash. The initialization test calls `StarGuard.exec()` as an unprivileged keeper, checks it fits within the 16,777,216 gas transaction cap including intrinsic gas, and verifies the initialized state. [EIP-7825](https://eips.ethereum.org/EIPS/eip-7825)
 
 The opening round-trip test funds the Osero ALMProxy on the fork and uses it to subscribe, withdraw and resubscribe, and collect repayments from the Test NFAT Facility. It calls the Test Halo AdministeredAgent as the ALM Relayer Safe to issue a 1M USDS NFAT and repay 100 USDS of interest and 1M USDS of principal. The Osero mint and burn steps belong to the combined pilot rehearsal.
+
+The emergency-role tests verify that the ALM Freezer Safe can revoke the ALM Relayer Safe's ability to issue through the AdministeredAgent and stop new Test NFAT Facility subscriptions.
 
 Before release, rehearse the final Core cast from its pre-cast state. Check that the Core cast registers the approved Beacon integration and plots the approved payload address and runtime hash with a seven-day deadline. Execute that plot through `StarGuard.exec()`. Verify the Safe owners, thresholds, modules, and guards. Reconcile the Facility's `Rely/Deny`, `Kiss/Diss`, and `AddFreezer/RemoveFreezer` history through the rehearsal base block to account for all existing wards, buds, and freezers.
 

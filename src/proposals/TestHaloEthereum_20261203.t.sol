@@ -18,6 +18,8 @@ import {TestHaloEthereum_20261203} from "./TestHaloEthereum_20261203.sol";
 
 contract TestHaloEthereum_20261203_ForkTest is SpellPayloadForkTest {
     uint256 internal constant FORK_BLOCK = 26478359;
+    // https://eips.ethereum.org/EIPS/eip-7825
+    uint256 internal constant MAX_TRANSACTION_GAS = 16_777_216;
     address internal constant DEPLOYED_SPELL = address(0);
     bytes32 internal constant DEPLOYED_SPELL_CODEHASH = bytes32(0);
     uint256 internal constant DEPLOYED_SPELL_BLOCK = 0;
@@ -62,14 +64,15 @@ contract TestHaloEthereum_20261203_ForkTest is SpellPayloadForkTest {
         assertEq(facility.wards(NFAT_FACILITY_DEPLOYER), 0);
         assertEq(facility.deposits(OSERO_ALM_PROXY), 0);
 
+        // A direct StarGuard.exec() transaction uses 21,000 base gas plus four nonzero selector bytes.
+        uint256 intrinsicGas = 21_064;
         vm.prank(makeAddr("keeper"));
         uint256 gasBefore = gasleft();
-        address executed = TEST_HALO_STARGUARD.exec();
+        address executed = TEST_HALO_STARGUARD.exec{gas: MAX_TRANSACTION_GAS - intrinsicGas}();
         uint256 execGas = gasBefore - gasleft();
         emit log_named_uint("StarGuard.exec gas", execGas);
-        emit log_named_uint("Mainnet fork block gas limit", block.gaslimit);
-        // Include intrinsic gas for a transaction with a four-byte selector.
-        assertLt(execGas + 21_064, block.gaslimit, "StarGuard execution exceeds the block gas limit");
+        emit log_named_uint("EIP-7825 transaction gas cap", MAX_TRANSACTION_GAS);
+        assertLe(execGas + intrinsicGas, MAX_TRANSACTION_GAS, "StarGuard execution exceeds the transaction gas cap");
         assertEq(executed, address(payload));
 
         assertFalse(payload.isExecutable(), "Initialized payload is still executable");
@@ -144,6 +147,42 @@ contract TestHaloEthereum_20261203_ForkTest is SpellPayloadForkTest {
         assertEq(usds.balanceOf(OSERO_ALM_PROXY), oseroBalance + principal + interest);
         assertEq(usds.balanceOf(TEST_HALO_ALM_PROXY), haloBalance);
         assertEq(usds.balanceOf(NFAT_FACILITY), facilityBalance);
+    }
+
+    function test_AgentRevokerBlocksRelayerIssuance() external {
+        vm.prank(makeAddr("keeper"));
+        assertEq(TEST_HALO_STARGUARD.exec(), address(payload));
+
+        IAdministeredAgent agent = IAdministeredAgent(TEST_HALO_AGENT);
+        vm.prank(TEST_HALO_AGENT_REVOKER);
+        agent.removeActor(SOTER_RELAYER);
+        assertFalse(agent.getIsActor(SOTER_RELAYER));
+
+        vm.expectRevert(IAdministeredAgent.NotActor.selector);
+        vm.prank(SOTER_RELAYER);
+        agent.call(
+            TEST_HALO_CONTROLLER,
+            abi.encodeCall(INFATHaloController.nfatHalo_issue, (NFAT_FACILITY, OSERO_ALM_PROXY, 1, 1e18))
+        );
+    }
+
+    function test_FacilityFreezerBlocksSubscriptions() external {
+        vm.prank(makeAddr("keeper"));
+        assertEq(TEST_HALO_STARGUARD.exec(), address(payload));
+
+        NFATFacility facility = NFATFacility(NFAT_FACILITY);
+        deal(USDS, OSERO_ALM_PROXY, 1e18);
+        vm.prank(OSERO_ALM_PROXY);
+        assertTrue(IERC20(USDS).approve(NFAT_FACILITY, 1e18));
+
+        vm.prank(NFAT_FACILITY_FREEZER);
+        facility.stop();
+        assertTrue(facility.stopped());
+
+        vm.expectRevert(bytes("NFATFacility/stopped"));
+        vm.prank(OSERO_ALM_PROXY);
+        facility.subscribe(1e18, "");
+        assertEq(facility.deposits(OSERO_ALM_PROXY), 0);
     }
 
     function test_ReadinessRejectsExistingControllerIntegration() external {
