@@ -64,6 +64,13 @@ abstract contract SpellPayloadForkTest is Test {
         assertTrue(TEST_HALO_STARGUARD.prob(), "Halo payload plot is not executable");
     }
 
+    function testDeployedSpellBytecodeMatchesSource() external {
+        vm.skip(deployedSpell == address(0));
+
+        SpellPayload freshPayload = deployPayload();
+        assertEq(deployedSpell.codehash, address(freshPayload).codehash, "Deployed payload runtime differs from source");
+    }
+
     function deployPayload() internal virtual returns (SpellPayload);
     function setUpSub() internal virtual;
 }

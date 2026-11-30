@@ -23,7 +23,7 @@ The November 23 Core cast authorized Test Halo StarGuard on the SubProxy and set
 
 This payload grants the PAS Configurator admin on Test Halo AccessControls and RateLimits. The separate Core cBEAM setup must allow the PAS configuration in BeamState and pair the Test Halo cBEAM with its RateLimits contract. [cBEAM activation scope](https://hackmd.io/s/rys5j8zkXx)
 
-Test Halo RateLimits inherits the PAS Configurator's 16-hour onchain cooldown and `1.2e18` maximum change factor. The pilot ramp schedule requires at least 24 hours between updates to the same rate-limit key. Osero and Test Halo update their own keys. [PAS bounds](https://github.com/sky-ecosystem/next-gen-atlas/blob/f5df4585926d2c4f65c772bd35fd8d890fd85000/content/A.2%20-%20The-Support-Scope.md#L3766-L3770) · [Ramp-up plan](https://docs.google.com/document/d/1cM8WA1sL9a4LWR8HPq0Q8ZmBtKcqksAbc-azx7lNNHU)
+Test Halo RateLimits inherits the PAS Configurator's 16-hour onchain cooldown and `1.2e18` maximum change factor. The pilot ramp schedule requires at least 24 hours between updates to the same rate-limit key. Osero and Test Halo update their own keys. [PAS bounds](https://github.com/sky-ecosystem/next-gen-atlas/blob/b5ac084dcd79f3259a8e631f002e69ef7052c606/content/A.2%20-%20The-Support-Scope.md#L3766-L3771) · [Ramp-up plan](https://docs.google.com/document/d/1cM8WA1sL9a4LWR8HPq0Q8ZmBtKcqksAbc-azx7lNNHU)
 
 ```sh
 forge test --match-contract TestHaloEthereum_20261203_ForkTest -vvv

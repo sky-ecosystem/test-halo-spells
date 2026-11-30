@@ -59,7 +59,7 @@ contract TestHaloEthereum_20261203_ForkTest is SpellPayloadForkTest {
         BeaconConfig.setNFATHaloIntegration(PAU_BEACON, TEST_HALO_NFAT_FACET);
     }
 
-    function test_ExecuteInitializesPilot() external {
+    function testExecuteInitializesPilot() external {
         NFATFacility facility = NFATFacility(NFAT_FACILITY);
         assertEq(facility.wards(NFAT_FACILITY_DEPLOYER), 0);
         assertEq(facility.deposits(OSERO_ALM_PROXY), 0);
@@ -82,7 +82,7 @@ contract TestHaloEthereum_20261203_ForkTest is SpellPayloadForkTest {
         _assertFacility();
     }
 
-    function test_OpeningRoundTrip() external {
+    function testOpeningRoundTrip() external {
         vm.prank(makeAddr("keeper"));
         assertEq(TEST_HALO_STARGUARD.exec(), address(payload));
 
@@ -149,7 +149,7 @@ contract TestHaloEthereum_20261203_ForkTest is SpellPayloadForkTest {
         assertEq(usds.balanceOf(NFAT_FACILITY), facilityBalance);
     }
 
-    function test_AgentRevokerBlocksRelayerIssuance() external {
+    function testAgentRevokerBlocksRelayerIssuance() external {
         vm.prank(makeAddr("keeper"));
         assertEq(TEST_HALO_STARGUARD.exec(), address(payload));
 
@@ -166,7 +166,7 @@ contract TestHaloEthereum_20261203_ForkTest is SpellPayloadForkTest {
         );
     }
 
-    function test_FacilityFreezerBlocksSubscriptions() external {
+    function testFacilityFreezerBlocksSubscriptions() external {
         vm.prank(makeAddr("keeper"));
         assertEq(TEST_HALO_STARGUARD.exec(), address(payload));
 
@@ -185,7 +185,7 @@ contract TestHaloEthereum_20261203_ForkTest is SpellPayloadForkTest {
         assertEq(facility.deposits(OSERO_ALM_PROXY), 0);
     }
 
-    function test_ReadinessRejectsExistingControllerIntegration() external {
+    function testReadinessRejectsExistingControllerIntegration() external {
         vm.mockCall(
             TEST_HALO_CONTROLLER,
             abi.encodeCall(IEnumerableIntegrations.integrations, ()),
@@ -194,7 +194,7 @@ contract TestHaloEthereum_20261203_ForkTest is SpellPayloadForkTest {
         assertFalse(payload.isExecutable());
     }
 
-    function test_ReadinessRejectsChangedAllocatorRoleAdmin() external {
+    function testReadinessRejectsChangedAllocatorRoleAdmin() external {
         vm.mockCall(
             TEST_HALO_ACCESS_CONTROLS,
             abi.encodeWithSignature("getRoleAdmin(bytes32)", ALLOCATOR_ROLE),
@@ -203,12 +203,12 @@ contract TestHaloEthereum_20261203_ForkTest is SpellPayloadForkTest {
         assertFalse(payload.isExecutable());
     }
 
-    function test_ReadinessRejectsActiveAgent() external {
+    function testReadinessRejectsActiveAgent() external {
         vm.mockCall(TEST_HALO_AGENT, abi.encodeCall(IAdministeredAgent.actorCount, ()), abi.encode(uint256(1)));
         assertFalse(payload.isExecutable());
     }
 
-    function test_ReadinessRejectsConfiguredFacilityBaseUri() external {
+    function testReadinessRejectsConfiguredFacilityBaseUri() external {
         vm.mockCall(NFAT_FACILITY, abi.encodeWithSignature("baseURI()"), abi.encode("ipfs://metadata"));
         assertFalse(payload.isExecutable());
     }

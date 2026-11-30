@@ -45,19 +45,19 @@ contract TestHaloEthereum_20261203 is SpellPayload {
     address internal constant NFAT_FACILITY_FREEZER = 0xAc18FBCA42aC8cE3A22a5B057c88A877AAB38DFd;
     address internal constant TEST_HALO_AGENT_REVOKER = NFAT_FACILITY_FREEZER;
 
-    // Maximum annual growth rate for the Test NFAT Facility in the November 23 Atlas proposal.
-    // https://github.com/sky-ecosystem/next-gen-atlas/blob/f5df4585926d2c4f65c772bd35fd8d890fd85000/content/A.1%20-%20The-Governance-Scope.md#L6730-L6732
+    // Maximum annual growth rate for the Test NFAT Facility in the Atlas.
+    // https://github.com/sky-ecosystem/next-gen-atlas/blob/b5ac084dcd79f3259a8e631f002e69ef7052c606/content/A.1%20-%20The-Governance-Scope.md#L6730-L6732
     uint256 internal constant MAX_ANNUAL_GROWTH_RATE = 0.2e18;
 
-    // Phase 1 issuance and fixed interest repayment limits in the November 23 Atlas proposal.
-    // https://github.com/sky-ecosystem/next-gen-atlas/blob/f5df4585926d2c4f65c772bd35fd8d890fd85000/content/A.1%20-%20The-Governance-Scope.md#L6704-L6710
-    // https://github.com/sky-ecosystem/next-gen-atlas/blob/f5df4585926d2c4f65c772bd35fd8d890fd85000/content/A.1%20-%20The-Governance-Scope.md#L6723-L6728
+    // Phase 1 issuance and fixed interest repayment limits in the Atlas.
+    // https://github.com/sky-ecosystem/next-gen-atlas/blob/b5ac084dcd79f3259a8e631f002e69ef7052c606/content/A.1%20-%20The-Governance-Scope.md#L6704-L6710
+    // https://github.com/sky-ecosystem/next-gen-atlas/blob/b5ac084dcd79f3259a8e631f002e69ef7052c606/content/A.1%20-%20The-Governance-Scope.md#L6723-L6728
     uint256 internal constant ISSUE_MAX = 5_000_000e18;
     uint256 internal constant REPAY_INTEREST_MAX = 1_000_000e18;
     uint256 internal constant REFILL_RATE = uint256(1_000_000e18) / 1 days;
 
-    // Principal repayment capacity and refill from the November 23 Atlas proposal.
-    // https://github.com/sky-ecosystem/next-gen-atlas/blob/f5df4585926d2c4f65c772bd35fd8d890fd85000/content/A.1%20-%20The-Governance-Scope.md#L6716-L6721
+    // Principal repayment capacity and refill from the Atlas.
+    // https://github.com/sky-ecosystem/next-gen-atlas/blob/b5ac084dcd79f3259a8e631f002e69ef7052c606/content/A.1%20-%20The-Governance-Scope.md#L6716-L6721
     uint256 internal constant REPAY_PRINCIPAL_MAX = 50_000_000e18;
     uint256 internal constant REPAY_PRINCIPAL_REFILL_RATE = uint256(50_000_000e18) / 1 days;
 
