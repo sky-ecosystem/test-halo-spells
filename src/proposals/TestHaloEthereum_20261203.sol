@@ -22,8 +22,7 @@ import {SpellPayload} from "../SpellPayload.sol";
 
 /// @notice Initializes the Test NFAT Facility and its Diamond PAU for Test Halo
 /// and grants the PAS Configurator DEFAULT_ADMIN_ROLE on Test Halo AccessControls and RateLimits.
-/// @dev TODO: Replace the scope link with the public forum post once published.
-/// @custom:scope https://hackmd.io/s/SyMqjLG1mg#scope-proposed-actions
+/// @custom:scope https://forum.skyeco.com/t/technical-scope-for-the-test-halo-launch-and-nfat-facility-initialization/28543#p-108221-proposed-actions-12
 contract TestHaloEthereum_20261203 is SpellPayload {
     error PilotNotReady();
 

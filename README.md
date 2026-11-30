@@ -19,9 +19,9 @@ forge test -vvv
 
 The [payload](src/proposals/TestHaloEthereum_20261203.sol) uses the deployed mainnet addresses. The ALM Freezer Safe serves as both the agent revoker and the Facility freezer. The pilot leaves the optional identity network and base URI unset.
 
-The November 23 Core cast authorized Test Halo StarGuard on the SubProxy and set a seven-day plot window. The pilot Core cast must register the audited `NFAT_HALO_FACET` selector table on the PAU Beacon and plot this spell. [Onboarding cast](https://etherscan.io/tx/0x4babaf4be2f91bdcf19e8c7213144ed0481d05ac468bb27aae24de272a644e29) · [Test Halo launch scope](https://hackmd.io/s/SyMqjLG1mg)
+The November 23 Core cast authorized Test Halo StarGuard on the SubProxy and set a seven-day plot window. The pilot Core cast must register the audited `NFAT_HALO_FACET` selector table on the PAU Beacon and plot this spell. [Onboarding cast](https://etherscan.io/tx/0x4babaf4be2f91bdcf19e8c7213144ed0481d05ac468bb27aae24de272a644e29) · [Test Halo launch scope](https://forum.skyeco.com/t/technical-scope-for-the-test-halo-launch-and-nfat-facility-initialization/28543)
 
-This payload grants the PAS Configurator admin on Test Halo AccessControls and RateLimits. The separate Core cBEAM setup must allow the PAS configuration in BeamState and pair the Test Halo cBEAM with its RateLimits contract. [cBEAM activation scope](https://hackmd.io/s/rys5j8zkXx)
+This payload grants the PAS Configurator admin on Test Halo AccessControls and RateLimits. The separate Core cBEAM setup must allow the PAS configuration in BeamState and pair the Test Halo cBEAM with its RateLimits contract. [cBEAM activation scope](https://forum.skyeco.com/t/technical-scope-for-test-halo-cbeam-activation/28544)
 
 Test Halo RateLimits inherits the PAS Configurator's 16-hour onchain cooldown and `1.2e18` maximum change factor. The pilot ramp schedule requires at least 24 hours between updates to the same rate-limit key. Osero and Test Halo update their own keys. [PAS bounds](https://github.com/sky-ecosystem/next-gen-atlas/blob/b5ac084dcd79f3259a8e631f002e69ef7052c606/content/A.2%20-%20The-Support-Scope.md#L3766-L3771) · [Ramp-up plan](https://docs.google.com/document/d/1cM8WA1sL9a4LWR8HPq0Q8ZmBtKcqksAbc-azx7lNNHU)
 
