@@ -13,7 +13,7 @@ import {IAdministeredAgent} from "pau-administered-agent/src/interfaces/IAdminis
 import {IERC20} from "forge-std/interfaces/IERC20.sol";
 
 import {SpellPayload} from "../SpellPayload.sol";
-import {SpellPayloadForkTest} from "../SpellPayload.t.sol";
+import {SpellPayloadForkTest, SubProxyLike} from "../SpellPayload.t.sol";
 import {TestHaloEthereum_20261203} from "./TestHaloEthereum_20261203.sol";
 
 contract TestHaloEthereum_20261203_ForkTest is SpellPayloadForkTest {
@@ -203,14 +203,32 @@ contract TestHaloEthereum_20261203_ForkTest is SpellPayloadForkTest {
         assertFalse(payload.isExecutable());
     }
 
+    function testReadinessAndInitRejectExistingAllocator() external {
+        vm.prank(TEST_HALO_SUBPROXY);
+        IAccessControls(TEST_HALO_ACCESS_CONTROLS).grantRole(ALLOCATOR_ROLE, makeAddr("unexpectedAllocator"));
+        _assertInitializerRejects();
+    }
+
     function testReadinessRejectsActiveAgent() external {
-        vm.mockCall(TEST_HALO_AGENT, abi.encodeCall(IAdministeredAgent.actorCount, ()), abi.encode(uint256(1)));
-        assertFalse(payload.isExecutable());
+        vm.prank(TEST_HALO_SUBPROXY);
+        IAdministeredAgent(TEST_HALO_AGENT).addActor(makeAddr("unexpectedActor"));
+        _assertInitializerRejects();
     }
 
     function testReadinessRejectsConfiguredFacilityBaseUri() external {
-        vm.mockCall(NFAT_FACILITY, abi.encodeWithSignature("baseURI()"), abi.encode("ipfs://metadata"));
-        assertFalse(payload.isExecutable());
+        vm.prank(TEST_HALO_SUBPROXY);
+        NFATFacility(NFAT_FACILITY).file("baseURI", "ipfs://metadata");
+        _assertInitializerRejects();
+    }
+
+    function _assertInitializerRejects() internal {
+        assertFalse(TEST_HALO_STARGUARD.prob());
+
+        // Call through SubProxy directly to test execution without StarGuard's readiness check.
+        vm.expectCall(TEST_HALO_CONTROLLER, abi.encodeCall(IController.accessControls, ()));
+        vm.expectRevert(bytes("SubProxy/delegatecall-error"));
+        vm.prank(address(TEST_HALO_STARGUARD));
+        SubProxyLike(TEST_HALO_SUBPROXY).exec(address(payload), abi.encodeCall(SpellPayload.execute, ()));
     }
 
     function _assertPau(IEnumerableIntegrations.Integration memory expected) internal view {

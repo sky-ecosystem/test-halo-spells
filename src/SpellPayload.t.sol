@@ -6,6 +6,7 @@ import {SpellPayload} from "./SpellPayload.sol";
 
 interface SubProxyLike {
     function wards(address account) external view returns (uint256);
+    function exec(address target, bytes calldata data) external payable returns (bytes memory);
 }
 
 interface StarGuardLike {

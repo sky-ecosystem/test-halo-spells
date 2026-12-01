@@ -71,7 +71,11 @@ contract TestHaloEthereum_20261203 is SpellPayload {
     bytes32 internal constant CONTROLLER_ROLE = keccak256("CONTROLLER");
 
     function isExecutable() external view override returns (bool) {
-        return _pilotReady();
+        if (!_pilotReady() || !_pauRolesReady() || !_agentReady()) return false;
+
+        NFATFacility facility = NFATFacility(NFAT_FACILITY);
+        return facility.recipient() == address(0) && address(facility.identityNetwork()) == address(0)
+            && bytes(facility.baseURI()).length == 0;
     }
 
     function execute() external override {
@@ -208,20 +212,24 @@ contract TestHaloEthereum_20261203 is SpellPayload {
         IEnumerableIntegrations.Config memory registered = IBeacon(PAU_BEACON).getConfig(expected.id);
         if (keccak256(abi.encode(registered)) != keccak256(abi.encode(expected.config))) return false;
 
-        return _pauReady() && _agentReady() && _facilityReady();
+        return _pauReady() && _facilityReady();
     }
 
     function _pauReady() private view returns (bool) {
         if (IController(TEST_HALO_CONTROLLER).integrations().length != 0) return false;
 
         IAccessControls access = IAccessControls(TEST_HALO_ACCESS_CONTROLS);
+        return access.getRoleAdmin(DEFAULT_ADMIN_ROLE) == DEFAULT_ADMIN_ROLE
+            && access.getRoleAdmin(ALLOCATOR_ROLE) == DEFAULT_ADMIN_ROLE;
+    }
+
+    function _pauRolesReady() private view returns (bool) {
+        IAccessControls access = IAccessControls(TEST_HALO_ACCESS_CONTROLS);
         IAccessControls proxy = IAccessControls(TEST_HALO_ALM_PROXY);
         IAccessControls limits = IAccessControls(TEST_HALO_RATE_LIMITS);
         return _hasSolePauAdmin(access) && _hasSolePauAdmin(proxy) && _hasSolePauAdmin(limits)
             && access.getRoleMemberCount(ALLOCATOR_ROLE) == 0 && proxy.getRoleMemberCount(CONTROLLER_ROLE) == 0
-            && limits.getRoleMemberCount(CONTROLLER_ROLE) == 0
-            && access.getRoleAdmin(DEFAULT_ADMIN_ROLE) == DEFAULT_ADMIN_ROLE
-            && access.getRoleAdmin(ALLOCATOR_ROLE) == DEFAULT_ADMIN_ROLE;
+            && limits.getRoleMemberCount(CONTROLLER_ROLE) == 0;
     }
 
     function _hasSolePauAdmin(IAccessControls target) private view returns (bool) {
@@ -237,8 +245,8 @@ contract TestHaloEthereum_20261203 is SpellPayload {
 
     function _facilityReady() private view returns (bool) {
         NFATFacility facility = NFATFacility(NFAT_FACILITY);
-        return facility.wards(TEST_HALO_SUBPROXY) == 1 && facility.wards(NFAT_FACILITY_DEPLOYER) == 0
-            && facility.recipient() == address(0) && !facility.stopped()
-            && address(facility.identityNetwork()) == address(0) && bytes(facility.baseURI()).length == 0;
+        return
+            facility.wards(TEST_HALO_SUBPROXY) == 1 && facility.wards(NFAT_FACILITY_DEPLOYER) == 0
+                && !facility.stopped();
     }
 }
