@@ -20,9 +20,10 @@ contract TestHaloEthereum_20261203_ForkTest is SpellPayloadForkTest {
     uint256 internal constant FORK_BLOCK = 26478359;
     // https://eips.ethereum.org/EIPS/eip-7825
     uint256 internal constant MAX_TRANSACTION_GAS = 16_777_216;
-    address internal constant DEPLOYED_SPELL = address(0);
-    bytes32 internal constant DEPLOYED_SPELL_CODEHASH = bytes32(0);
-    uint256 internal constant DEPLOYED_SPELL_BLOCK = 0;
+    address internal constant DEPLOYED_SPELL = 0x55Bfa6B09875F79Be68FFaDd3135ec4C8eB1C4f4;
+    bytes32 internal constant DEPLOYED_SPELL_CODEHASH =
+        0xa0e4500b3667f19ac759f7d9006c6ba21a4d87f6a5a120fb70cddff0f55bc5cb;
+    uint256 internal constant DEPLOYED_SPELL_BLOCK = 26537017;
 
     address internal constant TEST_HALO_SUBPROXY = 0xF12Be1673758f8fBC275755401774Ec45C80c0F0;
     address internal constant PAU_BEACON = 0x829dC2b7E94B1954F0764E573f2E0d45Afa28199;
